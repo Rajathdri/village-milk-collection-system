@@ -1,0 +1,170 @@
+
+<style>
+    :root {
+        --operator-sidebar-width: 250px;
+    }
+
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: var(--operator-sidebar-width);
+        height: 100vh;
+        padding: 22px 15px;
+        background: linear-gradient(180deg, #10452e, #063522);
+        color: white;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        overflow-x: hidden;
+        z-index: 1000;
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+        box-sizing: border-box;
+    }
+
+    .sidebar.open {
+        transform: translateX(0);
+    }
+
+    /* BRAND */
+
+    .sidebar-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 5px 5px 30px;
+        border-bottom: 1px solid rgba(255,255,255,0.2);
+        margin-bottom: 25px;
+        flex-shrink: 0;
+    }
+
+    .brand-icon {
+        width: 52px;
+        height: 52px;
+        background: rgba(255,255,255,0.15);
+        border-radius: 13px;
+        display: grid;
+        place-items: center;
+        font-size: 27px;
+        flex-shrink: 0;
+    }
+
+    .sidebar-brand h2 {
+        font-size: 19px;
+        margin: 0 0 4px;
+        color: white;
+    }
+
+    .sidebar-brand p {
+        font-size: 12px;
+        color: #d0e7d8;
+        margin: 0;
+    }
+
+    .nav-icon {
+        width: 22px;
+        min-width: 22px;
+        text-align: center;
+        font-size: 18px;
+    }
+
+    /* LOGOUT */
+
+    .sidebar-bottom {
+        margin-top: auto;
+        padding-top: 20px;
+        border-top: 1px solid rgba(255,255,255,0.2);
+        flex-shrink: 0;
+    }
+
+    /* MOBILE */
+
+    @media (max-width: 600px) {
+        :root {
+            --operator-sidebar-width: min(250px, 82vw);
+        }
+    }
+</style>
+
+<script src="{{ url_for('static', filename='interactive-effects.js') }}" defer></script>
+<script src="{{ url_for('static', filename='dashboard-history.js') }}" defer></script>
+
+{% if request.endpoint != 'operator_dashboard' %}
+<button type="button"
+        class="sidebar-page-toggle"
+        data-sidebar-toggle
+        aria-controls="operatorSidebar"
+        aria-label="Toggle navigation"
+        aria-expanded="false">
+    <svg class="hamburger-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M4 6h16M4 12h16M4 18h16"></path>
+    </svg>
+</button>
+<script src="{{ url_for('static', filename='sidebar-navigation.js') }}" defer></script>
+{% endif %}
+
+<!-- OPERATOR SIDEBAR -->
+
+<aside class="sidebar" id="operatorSidebar">
+
+    <!-- BRAND -->
+
+    <div class="sidebar-brand">
+
+        <div class="brand-icon">🐄</div>
+
+        <div>
+            <h2>Village Milk</h2>
+            <p>Collection System</p>
+        </div>
+
+    </div>
+
+    <nav class="nav-links" aria-label="Operator navigation">
+        <a href="{{ url_for('operator_dashboard') }}"
+           class="{% if request.endpoint == 'operator_dashboard' %}active{% endif %}">
+            <span class="nav-icon">🏠</span>Home
+        </a>
+        <a href="{{ url_for('operator_profile') }}"
+           class="{% if request.endpoint in ['operator_profile', 'edit_operator_profile'] %}active{% endif %}">
+            <span class="nav-icon">👤</span>Operator Profile
+        </a>
+        <a href="{{ url_for('add_farmer') }}"
+           class="{% if request.endpoint == 'add_farmer' %}active{% endif %}">
+            <span class="nav-icon">👨‍🌾</span>Add Farmer
+        </a>
+        <a href="{{ url_for('view_farmers') }}"
+           class="{% if request.endpoint in ['view_farmers', 'edit_farmer', 'reset_farmer_password'] %}active{% endif %}">
+            <span class="nav-icon">👥</span>View Farmers
+        </a>
+        <a href="{{ url_for('record_delivery') }}"
+           class="{% if request.endpoint == 'record_delivery' %}active{% endif %}">
+            <span class="nav-icon">🥛</span>Milk Collection
+        </a>
+        <a href="{{ url_for('daily_report') }}"
+           class="{% if request.endpoint == 'daily_report' %}active{% endif %}">
+            <span class="nav-icon">📊</span>Daily Report
+        </a>
+        <a href="{{ url_for('operator_payment_distributions') }}"
+           class="{% if request.endpoint == 'operator_payment_distributions' %}active{% endif %}">
+            <span class="nav-icon">💸</span>Farmer Payments
+        </a>
+    </nav>
+
+    <!-- LOGOUT -->
+
+    <div class="sidebar-bottom">
+
+        <a href="{{ url_for('logout') }}">
+
+            <span class="nav-icon">🚪</span>
+            Logout
+
+        </a>
+
+    </div>
+
+</aside>
+
+<div class="sidebar-backdrop" id="operatorSidebarBackdrop"></div>

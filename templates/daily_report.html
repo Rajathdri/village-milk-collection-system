@@ -1,0 +1,1038 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Collection Report | Village Milk Collection</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', Arial, sans-serif;
+            background: #f4f8f5;
+            color: #26382b;
+        }
+
+        .dashboard-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+
+        .sidebar {
+            width: 250px;
+            min-width: 250px;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #10452e, #063522);
+            color: white;
+            padding: 25px 17px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 5px 8px 25px;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .brand-icon {
+            width: 43px;
+            height: 43px;
+            border-radius: 11px;
+            background: rgba(255,255,255,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand h2 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 800;
+            line-height: 1.5;
+        }
+
+        .sidebar-brand p {
+            margin: 3px 0 0;
+            color: #c7dfd0;
+            font-size: 10px;
+        }
+
+        .sidebar-label {
+            color: #9dbdab;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.3px;
+            padding: 28px 12px 12px;
+        }
+
+        .nav-links {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .nav-links a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 14px;
+            border-radius: 9px;
+            color: #d5e6da;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .nav-links a:hover {
+            background: rgba(255,255,255,0.12);
+            color: white;
+        }
+
+        .nav-links a.active {
+            background: #27864c;
+            color: white;
+            font-weight: 800;
+        }
+
+        .nav-icon {
+            width: 21px;
+            text-align: center;
+            font-size: 17px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            padding-top: 25px;
+            border-top: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .sidebar-bottom a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 14px;
+            color: #ffe2e2;
+            text-decoration: none;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .sidebar-bottom a:hover {
+            background: rgba(255,255,255,0.12);
+        }
+
+        /* MAIN AREA */
+
+        .main-area {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            min-height: 75px;
+            background: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            border-bottom: 1px solid #e8eee9;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.025);
+        }
+
+        .topbar h2 {
+            color: #164b35;
+            margin: 0;
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .topbar p {
+            color: #829087;
+            margin: 5px 0 0;
+            font-size: 11px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #eaf5ed;
+            color: #21834d;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+        }
+
+        .user-info strong {
+            display: block;
+            color: #164b35;
+            font-size: 12px;
+        }
+
+        .user-info span {
+            display: block;
+            color: #89958c;
+            font-size: 10px;
+            margin-top: 3px;
+        }
+
+        .content {
+            max-width: 1450px;
+            padding: 30px;
+            margin: auto;
+        }
+
+        .breadcrumb {
+            margin-bottom: 18px;
+            font-size: 12px;
+            color: #829087;
+        }
+
+        .breadcrumb a {
+            color: #21834d;
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .page-heading h1 {
+            color: #164b35;
+            margin: 0 0 8px;
+            font-size: 25px;
+            font-weight: 800;
+        }
+
+        .page-heading p {
+            color: #718076;
+            margin: 0;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+        .history-link {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 9px 13px;
+            border-radius: 7px;
+            background: #164b35;
+            color: white;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        /* FILTER */
+
+        .filter-card {
+            background: white;
+            padding: 24px;
+            border: 1px solid #e5eee7;
+            border-radius: 13px;
+            box-shadow: 0 5px 20px rgba(25,70,45,0.04);
+        }
+
+        .filter-heading {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .filter-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            background: #eaf5ed;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 21px;
+        }
+
+        .filter-heading h3 {
+            color: #164b35;
+            margin: 0 0 4px;
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .filter-heading p {
+            color: #87928a;
+            margin: 0;
+            font-size: 11px;
+        }
+
+        .filter-form {
+            display: flex;
+            align-items: end;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+            min-width: 190px;
+        }
+
+        .form-group label {
+            font-weight: 700;
+            font-size: 12px;
+            color: #405447;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            height: 45px;
+            padding: 0 13px;
+            border: 1px solid #dce7de;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            background: #fbfdfb;
+            color: #26382b;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #27834f;
+            box-shadow: 0 0 0 3px rgba(39,131,79,0.10);
+        }
+
+        .view-btn {
+            height: 45px;
+            background: #21834d;
+            color: white;
+            border: none;
+            padding: 0 24px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-family: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .view-btn:hover {
+            background: #17683b;
+        }
+
+        /* SECTION HEADINGS */
+
+        .section-heading {
+            color: #164b35;
+            font-size: 17px;
+            font-weight: 800;
+            margin: 30px 0 16px;
+        }
+
+        /* SUMMARY CARDS */
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 21px;
+            border-radius: 12px;
+            border: 1px solid #e7eee8;
+            box-shadow: 0 4px 16px rgba(25,70,45,0.04);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .summary-card::after {
+            content: "";
+            position: absolute;
+            right: -17px;
+            top: -17px;
+            width: 75px;
+            height: 75px;
+            border-radius: 50%;
+            background: #edf6ef;
+        }
+
+        .summary-icon {
+            width: 39px;
+            height: 39px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            background: #eaf5ed;
+            font-size: 19px;
+            margin-bottom: 15px;
+        }
+
+        .summary-card h3 {
+            color: #718076;
+            font-size: 11px;
+            font-weight: 700;
+            margin: 0 0 9px;
+        }
+
+        .summary-card p {
+            color: #164b35;
+            font-size: 24px;
+            font-weight: 800;
+            margin: 0;
+            overflow-wrap: anywhere;
+        }
+
+        /* DAIRY SUMMARY */
+
+        .dairy-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .dairy-card {
+            background: white;
+            border: 1px solid #e5eee7;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 16px rgba(25,70,45,0.04);
+        }
+
+        .dairy-card h3 {
+            color: #164b35;
+            font-size: 14px;
+            margin: 0 0 16px;
+        }
+
+        .dairy-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .dairy-stat {
+            background: #f4f8f5;
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .dairy-stat span {
+            display: block;
+            color: #718076;
+            font-size: 10px;
+            margin-bottom: 7px;
+        }
+
+        .dairy-stat strong {
+            color: #164b35;
+            font-size: 15px;
+            overflow-wrap: anywhere;
+        }
+
+        .dairy-total {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid #e8eee9;
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 12px;
+        }
+
+        .dairy-total span {
+            color: #718076;
+        }
+
+        .dairy-total strong {
+            color: #21834d;
+            font-size: 15px;
+        }
+
+        /* TABLE */
+
+        .table-card {
+            background: white;
+            padding: 23px;
+            border-radius: 13px;
+            border: 1px solid #e5eee7;
+            box-shadow: 0 5px 20px rgba(25,70,45,0.04);
+            margin-top: 17px;
+        }
+
+        .table-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+
+        .table-heading h3 {
+            margin: 0;
+            color: #164b35;
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .table-count {
+            background: #eaf5ed;
+            color: #21834d;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        th {
+            background: #f0f6f1;
+            color: #164b35;
+            padding: 14px 12px;
+            text-align: left;
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #edf1ed;
+            color: #46564a;
+            font-size: 12px;
+        }
+
+        tbody tr:hover {
+            background: #f8fbf8;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            background: #e5f4e9;
+            color: #207344;
+        }
+
+        .status.rejected {
+            background: #fff0ed;
+            color: #bd4936;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 40px 15px;
+            color: #7b897e;
+            background: #f8faf8;
+            border: 1px dashed #dce7de;
+            border-radius: 10px;
+            font-size: 12px;
+        }
+
+        .empty-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .empty-message strong {
+            color: #405447;
+        }
+
+        .empty-message p {
+            margin: 8px 0 0;
+        }
+
+        .footer-note {
+            text-align: center;
+            color: #9aa59d;
+            font-size: 10px;
+            margin: 25px 0 0;
+        }
+
+        @media (max-width: 1100px) {
+            .summary-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .content {
+                padding: 23px;
+            }
+        }
+
+        @media (max-width: 850px) {
+            .dashboard-layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 100%;
+                min-height: auto;
+                padding: 14px;
+            }
+
+            .sidebar-brand {
+                padding-bottom: 13px;
+            }
+
+            .sidebar-label {
+                padding: 15px 5px 9px;
+            }
+
+            .nav-links {
+                flex-direction: row;
+                overflow-x: auto;
+                padding-bottom: 8px;
+            }
+
+            .nav-links a {
+                flex: 0 0 auto;
+                white-space: nowrap;
+            }
+
+            .sidebar-bottom {
+                padding-top: 8px;
+            }
+
+            .sidebar-bottom a {
+                display: inline-block;
+            }
+
+            .topbar {
+                padding: 14px 18px;
+            }
+
+            .content {
+                padding: 20px 15px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .dairy-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .dairy-stats {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 500px) {
+            .topbar h2 {
+                font-size: 14px;
+            }
+
+            .topbar p {
+                font-size: 10px;
+            }
+
+            .user-info strong {
+                font-size: 10px;
+            }
+
+            .user-info span {
+                font-size: 9px;
+            }
+
+            .summary-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+
+            .summary-card {
+                padding: 15px;
+            }
+
+            .summary-card p {
+                font-size: 19px;
+            }
+
+            .summary-card h3 {
+                font-size: 10px;
+            }
+
+            .filter-form {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .view-btn {
+                width: 100%;
+            }
+
+            .table-card,
+            .filter-card {
+                padding: 16px;
+            }
+
+            .page-heading h1 {
+                font-size: 21px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard-layout">
+
+    {% if current_user.role == 'secretary' %}
+        {% include 'secretary_sidebar.html' %}
+    {% else %}
+        {% include 'operator_sidebar.html' %}
+    {% endif %}
+
+    <div class="main-area">
+
+        <header class="topbar">
+            <div>
+                <h2>Daily Collection Report</h2>
+                <p>Village Milk Collection Management</p>
+            </div>
+
+            {% if current_user.role == 'operator' %}
+                <a class="user-info operator-profile-link"
+                   href="{{ url_for('operator_profile') }}">
+            {% else %}
+                <div class="user-info">
+            {% endif %}
+                <div class="user-avatar{% if current_user.role == 'operator' %} operator-profile-avatar{% endif %}">👤</div>
+                <div>
+                    <strong>{{ current_user.username }}</strong>
+                    <span>
+                        {% if current_user.role == 'operator' %}
+                            Operator Account
+                        {% else %}
+                            {{ current_user.role|title }}
+                        {% endif %}
+                    </span>
+                </div>
+            {% if current_user.role == 'operator' %}
+                </a>
+            {% else %}
+                </div>
+            {% endif %}
+        </header>
+
+        <main class="content">
+
+            <div class="breadcrumb">
+                Daily Collection Report
+            </div>
+
+            <div class="page-heading">
+                <h1>Daily Collection Report</h1>
+                <p>
+                    Monitor daily milk deliveries, accepted quantity,
+                    rejected quantity and collection amounts.
+                </p>
+            </div>
+
+            <!-- FILTER -->
+
+            <section class="filter-card">
+
+                <div class="filter-heading">
+                    <div class="filter-icon">📅</div>
+                    <div>
+                        <h3>Select Report Details</h3>
+                        <p>Choose the shift, date range and dairy to view collection details.</p>
+                    </div>
+                </div>
+
+                <form method="GET"
+                      action="{{ url_for('daily_report') }}"
+                      class="filter-form">
+
+                    {% if current_user.role == 'secretary' %}
+                    <div class="form-group">
+                        <label for="dairy_id">Select Dairy</label>
+
+                        <select id="dairy_id" name="dairy_id">
+                            <option value="">All Dairies</option>
+
+                            {% for dairy in dairies %}
+                            <option value="{{ dairy.dairy_id }}"
+                                {% if selected_dairy_id == dairy.dairy_id %}selected{% endif %}>
+                                {{ dairy.dairy_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+
+                    <div class="form-group">
+                        <label for="shift">Shift</label>
+                        <select id="shift" name="shift" required>
+                            <option value="" disabled {% if not selected_shift %}selected{% endif %}>Select Shift</option>
+                            <option value="morning" {% if selected_shift == 'morning' %}selected{% endif %}>Morning</option>
+                            <option value="evening" {% if selected_shift == 'evening' %}selected{% endif %}>Evening</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="from_date">From Date</label>
+                        <input type="date" id="from_date" name="from_date" value="{{ from_date }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="to_date">To Date</label>
+                        <input type="date" id="to_date" name="to_date" value="{{ to_date }}" required>
+                    </div>
+
+                    <button type="submit" class="view-btn">
+                        View Report
+                    </button>
+
+                </form>
+
+            </section>
+
+            <!-- OVERALL SUMMARY -->
+
+            <h2 class="section-heading">
+                {% if current_user.role == 'secretary' and not selected_dairy_id %}
+                    All Dairies Collection Summary
+                {% elif current_user.role == 'secretary' %}
+                    Selected Dairy Collection Summary
+                {% else %}
+                    Dairy Collection Summary
+                {% endif %}
+            </h2>
+
+            <section class="summary-grid">
+
+                <div class="summary-card">
+                    <div class="summary-icon">📋</div>
+                    <h3>Total Deliveries</h3>
+                    <p>{{ report.total_deliveries or 0 }}</p>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">🥛</div>
+                    <h3>Accepted Milk</h3>
+                    <p>{{ "%.2f"|format(report.accepted_litres or 0) }} L</p>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">⚠️</div>
+                    <h3>Rejected Milk</h3>
+                    <p>{{ "%.2f"|format(report.rejected_litres or 0) }} L</p>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">₹</div>
+                    <h3>Total Amount</h3>
+                    <p>₹ {{ "%.2f"|format(report.total_amount or 0) }}</p>
+                </div>
+
+            </section>
+
+            <!-- ALL DAIRY SUMMARY -->
+
+            {% if current_user.role == 'secretary' and not selected_dairy_id %}
+
+            <h2 class="section-heading">
+                Dairy-wise Collection
+            </h2>
+
+            {% if dairy_summaries %}
+
+            <section class="dairy-grid">
+
+                {% for dairy in dairy_summaries %}
+
+                <div class="dairy-card">
+
+                    <h3>🏢 {{ dairy.dairy_name }}</h3>
+
+                    <div class="dairy-stats">
+
+                        <div class="dairy-stat">
+                            <span>Deliveries</span>
+                            <strong>{{ dairy.total_deliveries }}</strong>
+                        </div>
+
+                        <div class="dairy-stat">
+                            <span>Accepted Milk</span>
+                            <strong>{{ "%.2f"|format(dairy.accepted_litres or 0) }} L</strong>
+                        </div>
+
+                        <div class="dairy-stat">
+                            <span>Rejected Milk</span>
+                            <strong>{{ "%.2f"|format(dairy.rejected_litres or 0) }} L</strong>
+                        </div>
+
+                    </div>
+
+                    <div class="dairy-total">
+                        <span>Total Collection Amount</span>
+                        <strong>₹ {{ "%.2f"|format(dairy.total_amount or 0) }}</strong>
+                    </div>
+
+                </div>
+
+                {% endfor %}
+
+            </section>
+
+            {% else %}
+
+            <div class="empty-message">
+                <div class="empty-icon">🏢</div>
+                <strong>No Dairies Found</strong>
+                <p>Create a dairy to view its collection report.</p>
+            </div>
+
+            {% endif %}
+
+            {% endif %}
+
+            <!-- DELIVERY DETAILS -->
+
+            <h2 class="section-heading">
+                Delivery Details
+            </h2>
+
+            <section class="table-card">
+
+                <div class="table-heading">
+                    <h3>Milk Delivery Records</h3>
+
+                    <span class="table-count">
+                        {{ deliveries|length }} Records
+                    </span>
+                </div>
+
+                {% if deliveries %}
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+
+                                {% if current_user.role == 'secretary' and not selected_dairy_id %}
+                                    <th>Dairy</th>
+                                {% endif %}
+
+                                <th>Farmer Name</th>
+                                <th>Shift</th>
+                                <th>Litres</th>
+                                <th>Fat %</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for delivery in deliveries %}
+
+                            <tr>
+                                <td>{{ delivery.delivery_id }}</td>
+
+                                {% if current_user.role == 'secretary' and not selected_dairy_id %}
+                                    <td>{{ delivery.dairy_name or 'Not Assigned' }}</td>
+                                {% endif %}
+
+                                <td>
+                                    <strong>{{ delivery.name }}</strong>
+                                </td>
+
+                                <td>{{ delivery.shift }}</td>
+                                <td>{{ delivery.litres }}</td>
+                                <td>{{ delivery.fat }}</td>
+                                <td>
+                                    <strong>₹ {{ delivery.amount }}</strong>
+                                </td>
+
+                                <td>
+                                    <span class="status {% if delivery.status == 'Rejected' %}rejected{% endif %}">
+                                        {{ delivery.status }}
+                                    </span>
+                                </td>
+                            </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                {% else %}
+
+                <div class="empty-message">
+                    <div class="empty-icon">🥛</div>
+                    <strong>No Milk Deliveries Found</strong>
+                    <p>
+                        There are no delivery records for the selected date
+                        and dairy.
+                    </p>
+                </div>
+
+                {% endif %}
+
+            </section>
+
+            <p class="footer-note">
+                Village Milk Collection & Payment System
+            </p>
+
+        </main>
+
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <title>Edit Farmer | Village Milk Collection System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f3f7f3;
+            color: #243b2d;
+        }
+
+        .layout {
+            width: 100%;
+            min-height: 100vh;
+        }
+
+        .main-area {
+            min-width: 0;
+            width: 100%;
+        }
+
+        .topbar {
+            min-height: 76px;
+            padding: 15px 35px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            box-shadow: 0 2px 12px rgba(20,60,35,0.05);
+        }
+
+        .topbar h2 {
+            color: #164b32;
+            font-size: 17px;
+        }
+
+        .topbar p {
+            margin-top: 5px;
+            color: #829187;
+            font-size: 11px;
+        }
+
+        .profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .profile-icon {
+            width: 39px;
+            height: 39px;
+            border-radius: 50%;
+            background: #e2f3e7;
+            color: #17683b;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+
+        .profile-info strong,
+        .profile-info span {
+            display: block;
+        }
+
+        .profile-info strong {
+            color: #164b32;
+            font-size: 12px;
+        }
+
+        .profile-info span {
+            margin-top: 3px;
+            color: #829187;
+            font-size: 10px;
+        }
+
+        .page-container {
+            width: 100%;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: clamp(16px, 2.5vw, 32px);
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .page-label {
+            display: inline-block;
+            margin-bottom: 12px;
+            padding: 7px 12px;
+            border-radius: 20px;
+            background: #dff1e3;
+            color: #247446;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .page-heading h1 {
+            margin-bottom: 8px;
+            color: #12452d;
+            font-size: 27px;
+        }
+
+        .page-heading p {
+            color: #819087;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .form-card {
+            padding: 26px;
+            border: 1px solid #e6eee7;
+            border-radius: 14px;
+            background: white;
+            box-shadow: 0 4px 15px rgba(25,70,40,0.04);
+        }
+
+        .form-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            margin-bottom: 22px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid #edf1ed;
+        }
+
+        .form-card-header h2 {
+            margin-bottom: 5px;
+            color: #174b32;
+            font-size: 18px;
+        }
+
+        .form-card-header p {
+            color: #819087;
+            font-size: 12px;
+        }
+
+        .farmer-id-badge {
+            flex-shrink: 0;
+            padding: 8px 12px;
+            border-radius: 20px;
+            background: #e8f5ec;
+            color: #17683b;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .form-group {
+            min-width: 0;
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #354b3c;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            min-height: 46px;
+            padding: 11px 13px;
+            border: 1px solid #d5e2d7;
+            border-radius: 8px;
+            outline: none;
+            background: #fbfdfb;
+            color: #26382b;
+            font-family: inherit;
+            font-size: 13px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-group textarea {
+            min-height: 108px;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #27834f;
+            box-shadow: 0 0 0 3px rgba(39,131,79,0.12);
+            background: white;
+        }
+
+        .phone-fields {
+            display: grid;
+            grid-template-columns: minmax(150px, 0.75fr) minmax(0, 1.25fr);
+            gap: 10px;
+        }
+
+        .field-hint {
+            display: block;
+            margin-top: 7px;
+            color: #819087;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .field-error {
+            display: block;
+            min-height: 16px;
+            margin-top: 7px;
+            color: #b42318;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.5;
+        }
+
+        .field-available {
+            color: #16803c;
+        }
+
+        .field-checking {
+            color: #64748b;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 11px;
+            margin-top: 10px;
+            padding-top: 20px;
+            border-top: 1px solid #edf1ed;
+        }
+
+        .form-actions a,
+        .form-actions button {
+            min-height: 43px;
+            padding: 0 18px;
+            border: 0;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .cancel-btn {
+            border: 1px solid #d8e5da !important;
+            background: #edf3ee;
+            color: #315b40;
+        }
+
+        .save-btn {
+            background: #23834a;
+            color: white;
+        }
+
+        .save-btn:hover {
+            background: #145c35;
+        }
+
+        .cancel-btn:hover {
+            background: #dfece2;
+        }
+
+        @media (max-width: 850px) {
+            .page-container {
+                padding: 25px 20px;
+            }
+
+            .topbar {
+                padding: 15px 20px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .page-container {
+                padding: 20px 13px;
+            }
+
+            .form-card {
+                padding: 19px 15px;
+            }
+
+            .topbar {
+                min-height: 65px;
+                padding: 12px 15px;
+            }
+
+            .topbar p,
+            .profile-info {
+                display: none;
+            }
+
+            .page-heading h1 {
+                font-size: 23px;
+            }
+
+            .form-card-header {
+                align-items: flex-start;
+            }
+
+            .phone-fields {
+                grid-template-columns: 1fr;
+            }
+
+            .form-actions {
+                flex-direction: column-reverse;
+            }
+
+            .form-actions a,
+            .form-actions button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    {% include 'operator_sidebar.html' %}
+
+    <div class="layout">
+        <main class="main-area">
+            <header class="topbar">
+                <div>
+                    <h2>Farmer Management</h2>
+                    <p>Quality Milk • Happy Farmers • Healthy Village</p>
+                </div>
+
+                <a class="profile operator-profile-link"
+                   href="{{ url_for('operator_profile') }}">
+                    <div class="profile-icon operator-profile-avatar">👤</div>
+                    <div class="profile-info">
+                        <strong>{{ current_user.username }}</strong>
+                        <span>Operator Account</span>
+                    </div>
+                </a>
+            </header>
+
+            <div class="page-container">
+                <section class="page-heading">
+                    <span class="page-label">FARMER MANAGEMENT</span>
+                    <h1>Edit Farmer Details</h1>
+                    <p>Update this farmer's contact and login information.</p>
+                </section>
+
+                <section class="form-card">
+                    <div class="form-card-header">
+                        <div>
+                            <h2>Farmer Information</h2>
+                            <p>Changes apply to this farmer account only.</p>
+                        </div>
+                        <span class="farmer-id-badge">
+                            Farmer ID #{{ farmer.dairy_farmer_no }}
+                        </span>
+                    </div>
+
+                    <form id="editFarmerForm"
+                          method="POST"
+                          action="{{ url_for('edit_farmer', farmer_id=farmer.farmer_id) }}"
+                          novalidate>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="farmerName">Farmer Name</label>
+                                <input type="text"
+                                       id="farmerName"
+                                       name="name"
+                                       value="{{ form_values.name }}"
+                                       maxlength="100"
+                                       pattern="^[A-Za-z ]+$"
+                                       title="Invalid farmer name! Please use letters and spaces only."
+                                       autocomplete="name"
+                                       aria-describedby="farmerNameError"
+                                       required>
+                                <span class="field-error"
+                                      id="farmerNameError"
+                                      aria-live="polite">{{ errors.get("name", "") }}</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="farmerUsername">Username</label>
+                                <input type="text"
+                                       id="farmerUsername"
+                                       name="username"
+                                       value="{{ form_values.username }}"
+                                       data-original-username="{{ farmer.username }}"
+                                       maxlength="50"
+                                       autocapitalize="none"
+                                       spellcheck="false"
+                                       autocomplete="username"
+                                       aria-describedby="farmerUsernameError"
+                                       required>
+                                <span class="field-error"
+                                      id="farmerUsernameError"
+                                      aria-live="polite">{{ errors.get("username", "") }}</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="farmerPhone">Phone Number</label>
+                                <div class="phone-fields">
+                                    <select id="phoneCountryCode"
+                                            name="country_code"
+                                            aria-label="Country code">
+                                        {% for code, label in country_codes %}
+                                            {% if code or not selected_country_code %}
+                                                <option value="{{ code }}"
+                                                        {% if selected_country_code == code %}selected{% endif %}>
+                                                    {{ label }}
+                                                </option>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </select>
+                                    <input type="text"
+                                           id="farmerPhone"
+                                           name="mobile"
+                                           value="{{ mobile }}"
+                                           inputmode="numeric"
+                                           maxlength="10"
+                                           pattern="[0-9]{10}"
+                                           autocomplete="tel-national"
+                                           aria-describedby="farmerPhoneError"
+                                           required>
+                                </div>
+                                <span class="field-hint">Enter exactly 10 digits after the selected country code.</span>
+                                <span class="field-error"
+                                      id="farmerPhoneError"
+                                      aria-live="polite">{{ errors.get("phone", "") }}</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="farmerEmail">Email</label>
+                                <input type="email"
+                                       id="farmerEmail"
+                                       name="email"
+                                       value="{{ form_values.email }}"
+                                       maxlength="150"
+                                       autocomplete="email"
+                                       aria-describedby="farmerEmailError">
+                                <span class="field-error"
+                                      id="farmerEmailError"
+                                      aria-live="polite">{{ errors.get("email", "") }}</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="farmerAddress">Address</label>
+                                <textarea id="farmerAddress"
+                                          name="address"
+                                          maxlength="255"
+                                          aria-describedby="farmerAddressError">{{ form_values.address }}</textarea>
+                                <span class="field-error"
+                                      id="farmerAddressError"
+                                      aria-live="polite">{{ errors.get("address", "") }}</span>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <a class="cancel-btn"
+                               href="{{ url_for('view_farmers') }}">Cancel</a>
+                            <button class="save-btn" type="submit">Save Changes</button>
+                        </div>
+                    </form>
+
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const editFarmerForm = document.getElementById("editFarmerForm");
+        const farmerNameInput = document.getElementById("farmerName");
+        const farmerUsernameInput = document.getElementById("farmerUsername");
+        const farmerAddressInput = document.getElementById("farmerAddress");
+        const phoneCountryCodeInput = document.getElementById("phoneCountryCode");
+        const farmerPhoneInput = document.getElementById("farmerPhone");
+        const farmerEmailInput = document.getElementById("farmerEmail");
+
+        const namePattern = /^[A-Za-z ]+$/;
+        const usernamePattern = /^[a-z][a-z0-9_]*$/;
+        const addressPattern = /^[\p{L}\p{N}_ ,.'#\/()&-]*$/u;
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        const usernameWarning =
+            "Invalid username! Use lowercase letters, numbers, and underscores only, beginning with a lowercase letter.";
+        const farmerNameWarning =
+            "Invalid farmer name! Please use letters and spaces only.";
+        const duplicateUsernameWarning =
+            "Username already exists! Please choose another username.";
+        const farmerNameError = document.getElementById("farmerNameError");
+        const farmerUsernameError =
+            document.getElementById("farmerUsernameError");
+        let usernameCheckTimer;
+        let usernameCheckRequest = 0;
+
+        function setFieldValidation(input, warning, message, valid) {
+            warning.textContent = valid ? "" : message;
+            warning.classList.remove("field-available", "field-checking");
+            input.setCustomValidity(valid ? "" : message);
+            return valid;
+        }
+
+        function validateFarmerName() {
+            const value = farmerNameInput.value.trim();
+            const valid = Boolean(value)
+                && namePattern.test(value)
+                && /[A-Za-z]/.test(value);
+            return setFieldValidation(
+                farmerNameInput,
+                farmerNameError,
+                farmerNameWarning,
+                valid
+            );
+        }
+
+        function setFarmerUsernameStatus(message, status) {
+            farmerUsernameError.textContent = message;
+            farmerUsernameError.classList.toggle(
+                "field-available",
+                status === "available"
+            );
+            farmerUsernameError.classList.toggle(
+                "field-checking",
+                status === "checking"
+            );
+        }
+
+        function validateFarmerUsername() {
+            const valid = usernamePattern.test(farmerUsernameInput.value);
+            return setFieldValidation(
+                farmerUsernameInput,
+                document.getElementById("farmerUsernameError"),
+                usernameWarning,
+                valid
+            );
+        }
+
+        function validateFarmerAddress() {
+            const value = farmerAddressInput.value;
+            const valid = !value || addressPattern.test(value);
+            return setFieldValidation(
+                farmerAddressInput,
+                document.getElementById("farmerAddressError"),
+                "Address contains unsupported characters.",
+                valid
+            );
+        }
+
+        function validateFarmerPhone() {
+            const valid = /^[0-9]{10}$/.test(farmerPhoneInput.value);
+            return setFieldValidation(
+                farmerPhoneInput,
+                document.getElementById("farmerPhoneError"),
+                "Enter exactly 10 digits after the selected country code.",
+                valid
+            );
+        }
+
+        function validateFarmerEmail() {
+            const value = farmerEmailInput.value.trim();
+            const valid = !value || emailPattern.test(value);
+            return setFieldValidation(
+                farmerEmailInput,
+                document.getElementById("farmerEmailError"),
+                "Please enter a valid email address.",
+                valid
+            );
+        }
+
+        farmerUsernameInput.addEventListener("input", function() {
+            window.clearTimeout(usernameCheckTimer);
+            usernameCheckRequest += 1;
+            if (!validateFarmerUsername()) {
+                return;
+            }
+
+            const username = farmerUsernameInput.value;
+            const originalUsername =
+                farmerUsernameInput.dataset.originalUsername;
+            if (username === originalUsername) {
+                setFarmerUsernameStatus("", "none");
+                return;
+            }
+
+            const requestNumber = ++usernameCheckRequest;
+            setFarmerUsernameStatus("Checking username availability...", "checking");
+            usernameCheckTimer = window.setTimeout(async function() {
+                try {
+                    const result = await checkUsernameExists(username);
+                    if (
+                        requestNumber !== usernameCheckRequest
+                        || farmerUsernameInput.value !== username
+                    ) {
+                        return;
+                    }
+
+                    if (result.exists) {
+                        setFarmerUsernameStatus(
+                            duplicateUsernameWarning,
+                            "unavailable"
+                        );
+                    } else {
+                        setFarmerUsernameStatus(
+                            "Username is available.",
+                            "available"
+                        );
+                    }
+                } catch (error) {
+                    if (requestNumber === usernameCheckRequest) {
+                        setFarmerUsernameStatus(
+                            "Unable to check username. Please try again.",
+                            "unavailable"
+                        );
+                    }
+                }
+            }, 350);
+        });
+        farmerAddressInput.addEventListener("input", validateFarmerAddress);
+        farmerPhoneInput.addEventListener("input", validateFarmerPhone);
+        farmerEmailInput.addEventListener("input", validateFarmerEmail);
+
+        if (!usernamePattern.test(farmerUsernameInput.value)) {
+            validateFarmerUsername();
+        }
+
+        async function checkUsernameExists(username) {
+            const response = await fetch(
+                `/check-username?username=${encodeURIComponent(username)}`
+            );
+            if (!response.ok) {
+                throw new Error("Username check failed");
+            }
+            return response.json();
+        }
+
+        farmerNameInput.addEventListener("input", validateFarmerName);
+
+        editFarmerForm.addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const validators = [
+                validateFarmerName,
+                validateFarmerUsername,
+                validateFarmerAddress,
+                validateFarmerPhone,
+                validateFarmerEmail
+            ];
+            const fieldsValid = validators.map(function(validate) {
+                return validate();
+            }).every(Boolean);
+            const valid = fieldsValid && editFarmerForm.checkValidity();
+
+            if (!valid) {
+                editFarmerForm.reportValidity();
+                return;
+            }
+
+            if (
+                farmerUsernameInput.value
+                !== farmerUsernameInput.dataset.originalUsername
+            ) {
+                try {
+                    const usernameResult = await checkUsernameExists(
+                        farmerUsernameInput.value
+                    );
+                    if (usernameResult.exists) {
+                        setFarmerUsernameStatus(
+                            duplicateUsernameWarning,
+                            "unavailable"
+                        );
+                        farmerUsernameInput.setCustomValidity(
+                            duplicateUsernameWarning
+                        );
+                        return;
+                    }
+                    setFarmerUsernameStatus(
+                        "Username is available.",
+                        "available"
+                    );
+                } catch (error) {
+                    setFarmerUsernameStatus(
+                        "Unable to check username. Please try again.",
+                        "unavailable"
+                    );
+                    return;
+                }
+            }
+
+            editFarmerForm.submit();
+        });
+
+    </script>
+</body>
+</html>

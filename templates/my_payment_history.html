@@ -1,0 +1,654 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <title>My Payment History | Village Milk Collection System</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f4f7f2;
+            color: #26352b;
+        }
+
+        /* MAIN LAYOUT */
+
+        .dashboard {
+            display: flex;
+            min-height: 100vh;
+            width: 100%;
+        }
+
+        /* SHARED FARMER SIDEBAR */
+
+        .sidebar {
+            width: 250px;
+            min-width: 250px;
+            max-width: 250px;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #10452e, #063522);
+            color: white;
+            padding: 28px 18px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 10px 25px;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .brand-icon {
+            width: 42px;
+            height: 42px;
+            min-width: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255,255,255,0.12);
+            border-radius: 12px;
+            font-size: 23px;
+        }
+
+        .brand h2 {
+            color: white;
+            font-size: 17px;
+            font-weight: 800;
+            line-height: 1.5;
+        }
+
+        .brand p {
+            color: #b9d4c2;
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        .nav-title {
+            color: #9fc5ac;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin: 28px 10px 12px;
+        }
+
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+        }
+
+        .sidebar .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 12px 13px;
+            margin-bottom: 6px;
+            color: #e0eee4;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 8px;
+            transition: 0.2s;
+        }
+
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            background: #27864c;
+            color: white;
+        }
+
+        .nav-icon {
+            width: 20px;
+            min-width: 20px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            padding-top: 25px;
+            border-top: 1px solid rgba(255,255,255,0.15);
+        }
+
+        /* MAIN CONTENT */
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        /* TOPBAR */
+
+        .topbar {
+            height: 76px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 35px;
+            border-bottom: 1px solid #e8eee8;
+        }
+
+        .topbar-tagline {
+            color: #527060;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            background: #e2f2e7;
+            color: #174d35;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .user-info strong {
+            display: block;
+            font-size: 13px;
+            color: #174d35;
+        }
+
+        .user-info span {
+            font-size: 11px;
+            color: #829087;
+        }
+
+        /* PAGE CONTENT */
+
+        .page-content {
+            padding: 32px 35px;
+            max-width: 1500px;
+            margin: auto;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .page-heading .eyebrow {
+            color: #26804d;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            margin-bottom: 9px;
+        }
+
+        .page-heading h1 {
+            color: #174d35;
+            font-size: 27px;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .page-heading p {
+            color: #78877e;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        /* INFORMATION BANNER */
+
+        .info-banner {
+            background: linear-gradient(110deg, #174d35, #28784c);
+            color: white;
+            padding: 22px 25px;
+            border-radius: 14px;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+        }
+
+        .info-banner h3 {
+            font-size: 16px;
+            margin-bottom: 6px;
+        }
+
+        .info-banner p {
+            color: #d9eee0;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .banner-icon {
+            font-size: 35px;
+        }
+
+        /* PAYMENT CARD */
+
+        .history-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.045);
+            border: 1px solid #edf2ee;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .card-header h2 {
+            color: #174d35;
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .record-label {
+            background: #e8f5ec;
+            color: #237447;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        /* TABLE */
+
+        .table-wrapper {
+            overflow-x: auto;
+            width: 100%;
+        }
+
+        table {
+            width: 100%;
+            min-width: 1050px;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #edf6ef;
+            color: #174d35;
+            padding: 15px 13px;
+            text-align: left;
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+            border-bottom: 1px solid #dcebe0;
+        }
+
+        td {
+            padding: 16px 13px;
+            color: #526259;
+            font-size: 12px;
+            border-bottom: 1px solid #edf1ed;
+            white-space: nowrap;
+        }
+
+        tbody tr {
+            transition: 0.2s;
+        }
+
+        tbody tr:hover {
+            background: #f7fbf8;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .statement-id {
+            color: #176b40;
+            font-weight: 800;
+        }
+
+        .amount {
+            color: #174d35;
+            font-weight: 700;
+        }
+
+        .paid-amount {
+            color: #23804a;
+            font-weight: 800;
+        }
+
+        /* STATUS */
+
+        .status {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .paid {
+            background: #dcf5e5;
+            color: #176b39;
+        }
+
+        .finalized {
+            background: #e5efff;
+            color: #24569b;
+        }
+
+        .draft {
+            background: #fff0d9;
+            color: #956000;
+        }
+
+        /* EMPTY MESSAGE */
+
+        .empty-message {
+            text-align: center;
+            padding: 45px 15px;
+            color: #87948b;
+            font-size: 13px;
+        }
+
+        .empty-icon {
+            display: block;
+            font-size: 32px;
+            margin-bottom: 12px;
+        }
+
+        /* FOOTER */
+
+        .page-footer {
+            text-align: center;
+            color: #94a198;
+            font-size: 11px;
+            padding: 25px 10px;
+        }
+
+        /* TABLET */
+
+        @media (max-width: 900px) {
+            .page-content {
+                padding: 25px 20px;
+            }
+
+            .topbar {
+                padding: 0 20px;
+            }
+        }
+
+        /* MOBILE */
+
+        @media (max-width: 750px) {
+            .dashboard {
+                display: block;
+            }
+
+            .sidebar {
+                width: 100%;
+                max-width: 100%;
+                min-width: 0;
+                min-height: auto;
+                padding: 18px;
+            }
+
+            .sidebar nav {
+                flex-direction: row;
+                overflow-x: auto;
+                gap: 5px;
+            }
+
+            .sidebar .nav-link {
+                width: auto;
+                white-space: nowrap;
+                margin-bottom: 0;
+            }
+
+            .sidebar-bottom {
+                margin-top: 15px;
+                padding-top: 12px;
+            }
+
+            .topbar {
+                height: 65px;
+                padding: 0 15px;
+            }
+
+            .topbar-tagline {
+                font-size: 10px;
+            }
+
+            .user-info {
+                display: none;
+            }
+
+            .page-content {
+                padding: 22px 13px;
+            }
+
+            .page-heading h1 {
+                font-size: 23px;
+            }
+
+            .history-card {
+                padding: 17px 13px;
+            }
+
+            .info-banner {
+                padding: 18px;
+            }
+
+            .banner-icon {
+                font-size: 27px;
+            }
+
+            .card-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <!-- SHARED FARMER SIDEBAR -->
+    {% include 'farmer_sidebar.html' %}
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-content">
+
+        <!-- TOPBAR -->
+
+        <header class="topbar">
+
+            <div class="topbar-tagline">
+                Quality Milk • Happy Farmers • Healthy Village
+            </div>
+
+            <a class="farmer-profile-icon-link"
+               href="{{ url_for('farmer_profile') }}"
+               aria-label="Open farmer profile">
+                <div class="avatar">👨‍🌾</div>
+            </a>
+
+        </header>
+
+        <!-- PAGE CONTENT -->
+
+        <section class="page-content">
+
+            <div class="page-heading">
+
+                <div class="eyebrow">FARMER ACCOUNT</div>
+
+                <h1>My Payment History</h1>
+
+                <p>
+                    View your payment statements, payment dates,
+                    and transaction details in one place.
+                </p>
+
+            </div>
+
+            <!-- INFORMATION BANNER -->
+
+            <div class="info-banner">
+
+                <div>
+                    <h3>Your Payment Records</h3>
+
+                    <p>
+                        Check your milk earnings, advances,
+                        net payable amount, and payment status.
+                    </p>
+                </div>
+
+                <div class="banner-icon">💰</div>
+
+            </div>
+
+            <!-- PAYMENT HISTORY CARD -->
+
+            <div class="history-card">
+
+                <div class="card-header">
+
+                    <h2>Payment Transactions</h2>
+
+                    <a href="{{ url_for('all_payment_history') }}"
+                       class="record-label">
+                        View All →
+                    </a>
+
+                </div>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Statement ID</th>
+                                <th>Payment ID</th>
+                                <th>Period Start</th>
+                                <th>Period End</th>
+                                <th>Total Litres</th>
+                                <th>Milk Amount</th>
+                                <th>Advance</th>
+                                <th>Net Payable</th>
+                                <th>Amount Paid</th>
+                                <th>Payment Date</th>
+                                <th>Method</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for item in payment_history %}
+
+                            <tr>
+
+                                <td class="statement-id">
+                                    STMT-{{ item.statement_id }}
+                                </td>
+
+                                <td>{{ 'PAY-' ~ item.payment_id if item.payment_id else '—' }}</td>
+
+                                <td>{{ item.period_start }}</td>
+
+                                <td>{{ item.period_end }}</td>
+
+                                <td>{{ item.total_litres }} L</td>
+
+                                <td class="amount">
+                                    ₹{{ item.total_amount }}
+                                </td>
+
+                                <td>
+                                    ₹{{ item.advance_total }}
+                                </td>
+
+                                <td class="amount">
+                                    ₹{{ item.net_payable }}
+                                </td>
+
+                                <td class="paid-amount">
+                                    ₹{{ item.amount_paid or 0 }}
+                                </td>
+
+                                <td>
+                                    {{ item.payment_date or '-' }}
+                                </td>
+
+                                <td>
+                                    {{ item.payment_method or '-' }}
+                                </td>
+
+                                <td>
+                                    <span class="status
+                                        {% if item.status == 'Paid' %}paid
+                                        {% elif item.status == 'Finalized' %}finalized
+                                        {% else %}draft{% endif %}">
+                                        {{ item.status }}
+                                    </span>
+                                </td>
+
+                            </tr>
+
+                            {% else %}
+
+                            <tr>
+                                <td colspan="12" class="empty-message">
+                                    <span class="empty-icon">💳</span>
+                                    No payment history available yet.
+                                </td>
+                            </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            <div class="page-footer">
+                © Village Milk Collection & Payment System
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,680 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <title>My Milk Records | Village Milk Collection System</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f3f7f3;
+            color: #243b2d;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR - SAME AS FARMER DASHBOARD */
+
+        .sidebar {
+            width: 250px;
+            min-width: 250px;
+            background: linear-gradient(180deg, #10452e, #063522);
+            color: white;
+            padding: 25px 16px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 5px 8px 30px;
+            border-bottom: 1px solid rgba(255,255,255,0.18);
+        }
+
+        .brand-icon {
+            width: 45px;
+            height: 45px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            font-size: 25px;
+        }
+
+        .brand h2 {
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        .brand p {
+            font-size: 10px;
+            color: #c6e5d0;
+        }
+
+        .nav-title {
+            color: #9dc5aa;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            margin: 28px 10px 12px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 13px 12px;
+            margin-bottom: 6px;
+            color: #e4f0e8;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 9px;
+            transition: 0.2s;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: #27864c;
+            color: white;
+        }
+
+        .nav-icon {
+            width: 22px;
+            text-align: center;
+            font-size: 17px;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.18);
+        }
+
+        /* MAIN CONTENT */
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            height: 76px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 35px;
+            box-shadow: 0 2px 12px rgba(20,60,35,0.05);
+        }
+
+        .topbar-text h3 {
+            color: #214c35;
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .topbar-text p {
+            color: #87938a;
+            font-size: 11px;
+            margin-top: 4px;
+        }
+
+        .profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .profile-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #e2f3e7;
+            display: grid;
+            place-items: center;
+            font-size: 20px;
+        }
+
+        .profile-info strong {
+            display: block;
+            font-size: 13px;
+            color: #164b32;
+        }
+
+        .profile-info span {
+            color: #829187;
+            font-size: 11px;
+        }
+
+        /* PAGE CONTENT */
+
+        .content {
+            max-width: 1450px;
+            margin: auto;
+            padding: 30px 35px;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .section-label {
+            display: inline-block;
+            background: #dff1e3;
+            color: #247446;
+            padding: 8px 13px;
+            border-radius: 30px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+        }
+
+        .page-heading h1 {
+            color: #12452d;
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        .page-heading p {
+            color: #819087;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        /* INFORMATION CARD */
+
+        .info-card {
+            background: linear-gradient(110deg, #10452e, #267047);
+            color: white;
+            padding: 25px 28px;
+            border-radius: 14px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 5px 18px rgba(16,69,46,0.12);
+        }
+
+        .info-card h3 {
+            font-size: 17px;
+            margin-bottom: 8px;
+        }
+
+        .info-card p {
+            color: #d3e8d9;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .info-icon {
+            font-size: 42px;
+        }
+
+        .view-old-records {
+            display: inline-block;
+            margin-top: 12px;
+            color: white;
+            font-size: 13px;
+            font-weight: 800;
+            text-decoration: underline;
+        }
+
+        /* RECORDS CARD */
+
+        .records-card {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            border: 1px solid #e6eee7;
+            box-shadow: 0 4px 15px rgba(25,70,40,0.04);
+        }
+
+        .table-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .table-heading h3 {
+            color: #194b32;
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .table-heading p {
+            color: #7a897f;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .table-badge {
+            background: #e8f5eb;
+            color: #267047;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .records-table {
+            width: 100%;
+            min-width: 850px;
+            border-collapse: collapse;
+            text-align: center;
+        }
+
+        .records-table thead th {
+            background: #edf5ef;
+            color: #315b40;
+            padding: 15px 12px;
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+            border-bottom: 1px solid #dfeae1;
+        }
+
+        .records-table tbody td {
+            padding: 15px 12px;
+            border-bottom: 1px solid #edf0ed;
+            font-size: 12px;
+            color: #536158;
+            white-space: nowrap;
+        }
+
+        .records-table tbody tr:hover {
+            background: #f7fbf7;
+        }
+
+        .records-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .delivery-id {
+            color: #267047 !important;
+            font-weight: 800;
+        }
+
+        .amount {
+            color: #214c35 !important;
+            font-weight: 800;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .accepted {
+            background: #e1f4e6;
+            color: #168044;
+        }
+
+        .rejected {
+            background: #fde9e8;
+            color: #c03932;
+        }
+
+        /* EMPTY STATE */
+
+        .empty-message {
+            text-align: center;
+            padding: 55px 20px;
+        }
+
+        .empty-icon {
+            font-size: 45px;
+            margin-bottom: 15px;
+        }
+
+        .empty-message h3 {
+            color: #315b40;
+            font-size: 17px;
+            margin-bottom: 10px;
+        }
+
+        .empty-message p {
+            color: #89958d;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        /* FOOTER */
+
+        .footer {
+            margin-top: 40px;
+            padding: 20px 10px;
+            text-align: center;
+            border-top: 1px solid #e0eae2;
+            color: #8a998f;
+            font-size: 11px;
+        }
+
+        /* RESPONSIVE */
+
+        @media(max-width: 1050px) {
+            .content {
+                padding: 25px 20px;
+            }
+
+            .topbar {
+                padding: 0 20px;
+            }
+        }
+
+        @media(max-width: 750px) {
+            .layout {
+                display: block;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                padding: 15px;
+            }
+
+            .brand {
+                padding-bottom: 15px;
+            }
+
+            .nav-title {
+                display: none;
+            }
+
+            .sidebar nav {
+                display: flex;
+                overflow-x: auto;
+                gap: 7px;
+                padding-top: 14px;
+            }
+
+            .nav-link {
+                white-space: nowrap;
+                margin: 0;
+                padding: 11px;
+            }
+
+            .sidebar-bottom {
+                display: flex;
+                border: none;
+                padding-top: 10px;
+                margin-top: 8px;
+            }
+
+            .topbar {
+                height: 65px;
+                padding: 0 18px;
+            }
+
+            .content {
+                padding: 20px 16px;
+            }
+
+            .profile-info {
+                display: none;
+            }
+
+            .info-card {
+                padding: 20px;
+            }
+
+            .records-card {
+                padding: 18px;
+            }
+        }
+
+        @media(max-width: 520px) {
+            .page-heading h1 {
+                font-size: 24px;
+            }
+
+            .table-heading {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .info-icon {
+                font-size: 32px;
+            }
+
+            .topbar-text h3 {
+                font-size: 13px;
+            }
+
+            .topbar-text p {
+                font-size: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- REUSABLE FARMER SIDEBAR -->
+
+    {% include 'farmer_sidebar.html' %}
+
+    <!-- MAIN CONTENT -->
+
+    <div class="main-content">
+
+        <!-- TOPBAR -->
+
+        <header class="topbar">
+
+            <div class="topbar-text">
+                <h3>Farmer Portal</h3>
+                <p>Quality Milk • Happy Farmers • Healthy Village</p>
+            </div>
+
+            <a class="farmer-profile-icon-link"
+               href="{{ url_for('farmer_profile') }}"
+               aria-label="Open farmer profile">
+                <div class="profile-icon">👨‍🌾</div>
+            </a>
+
+        </header>
+
+        <main class="content">
+
+            <!-- PAGE HEADING -->
+
+            <section class="page-heading">
+
+                <span class="section-label">FARMER PORTAL</span>
+
+                <h1>My Milk Records</h1>
+
+                <p>
+                    Current payment period:
+                    {{ period_start.strftime('%d-%m-%Y') }}
+                    to
+                    {{ period_end.strftime('%d-%m-%Y') }}
+                </p>
+
+            </section>
+
+            <!-- INFORMATION CARD -->
+
+            <section class="info-card">
+
+                <div>
+                    <h3>Current Period Collection</h3>
+
+                    <p>
+                        {{ period_start.strftime('%d-%m-%Y') }} to
+                        {{ period_end.strftime('%d-%m-%Y') }}
+                    </p>
+                    <p>
+                        Morning {{ morning_litres }} L · Evening {{ evening_litres }} L
+                        · Total {{ period_total_litres }} L accepted
+                        · ₹{{ period_total_amount }}
+                    </p>
+
+                    <a class="view-old-records"
+                       href="{{ url_for('old_milk_records') }}">
+                        View Old Records
+                    </a>
+                </div>
+
+                <div class="info-icon">🐄</div>
+
+            </section>
+
+            <!-- RECORDS TABLE -->
+
+            <section class="records-card">
+
+                {% if deliveries %}
+
+                    <div class="table-heading">
+
+                        <div>
+                            <h3>Current Period Deliveries</h3>
+                        </div>
+
+                        <span class="table-badge">
+                            Delivery Records
+                        </span>
+
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="records-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Delivery ID</th>
+                                    <th>Date</th>
+                                    <th>Shift</th>
+                                    <th>Litres</th>
+                                    <th>Fat %</th>
+                                    <th>Rate / Litre</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for delivery in deliveries %}
+
+                                <tr>
+
+                                    <td class="delivery-id">
+                                        #{{ delivery.delivery_id }}
+                                    </td>
+
+                                    <td>
+                                        {{ delivery.delivery_date.strftime('%d-%m-%Y') }}
+                                    </td>
+
+                                    <td>{{ delivery.shift }}</td>
+
+                                    <td>{{ delivery.litres }}</td>
+
+                                    <td>{{ delivery.fat }}%</td>
+
+                                    <td>₹{{ delivery.rate_per_litre }}</td>
+
+                                    <td class="amount">
+                                        ₹{{ delivery.amount }}
+                                    </td>
+
+                                    <td>
+
+                                        {% if delivery.status == 'Accepted' %}
+
+                                            <span class="status accepted">
+                                                Accepted
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="status rejected">
+                                                Rejected
+                                            </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+                                </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                {% else %}
+
+                    <div class="empty-message">
+
+                        <div class="empty-icon">🥛</div>
+
+                        <h3>No Milk Records Found</h3>
+
+                        <p>
+                            No deliveries are recorded in the current period.
+                        </p>
+
+                    </div>
+
+                {% endif %}
+
+            </section>
+
+            <!-- FOOTER -->
+
+            <footer class="footer">
+                🥛 Village Milk Collection System
+                <br><br>
+                Building a Better Tomorrow Together
+            </footer>
+
+        </main>
+
+    </div>
+
+</div>
+
+</body>
+</html>

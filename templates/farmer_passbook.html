@@ -1,0 +1,885 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <title>My Passbook | Village Milk Collection System</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f4f8f5;
+            color: #263b30;
+        }
+
+        .dashboard {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SHARED FARMER SIDEBAR */
+
+        .sidebar {
+            width: 250px;
+            min-width: 250px;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #10452e, #063522);
+            color: white;
+            padding: 25px 17px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 5px 10px 25px;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .brand-icon {
+            width: 43px;
+            height: 43px;
+            background: rgba(255,255,255,0.13);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .brand h2 {
+            font-size: 17px;
+            font-weight: 800;
+            line-height: 1.3;
+        }
+
+        .brand p {
+            color: #b9d8c4;
+            font-size: 10px;
+            margin-top: 4px;
+            letter-spacing: 1px;
+        }
+
+        .nav-title {
+            color: #a9c9b5;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            padding: 25px 12px 12px;
+        }
+
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .sidebar .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 14px;
+            color: #dcebe1;
+            text-decoration: none;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 600;
+            transition: 0.25s;
+        }
+
+        .sidebar .nav-link:hover {
+            background: rgba(255,255,255,0.12);
+            color: white;
+        }
+
+        .sidebar .nav-link.active {
+            background: #27864c;
+            color: white;
+        }
+
+        .nav-icon {
+            width: 22px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.15);
+        }
+
+        /* MAIN CONTENT */
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        /* TOPBAR */
+
+        .topbar {
+            height: 76px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 35px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+        }
+
+        .topbar-tagline {
+            color: #527060;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            background: #e2f2e7;
+            color: #174d35;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .user-info strong {
+            display: block;
+            font-size: 13px;
+            color: #174d35;
+        }
+
+        .user-info span {
+            font-size: 11px;
+            color: #829087;
+        }
+
+        /* PAGE CONTENT */
+
+        .page-content {
+            padding: 32px 35px;
+            max-width: 1600px;
+            margin: auto;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .eyebrow {
+            color: #26804d;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            margin-bottom: 9px;
+        }
+
+        .page-heading h1 {
+            color: #174d35;
+            font-size: 27px;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .page-heading p {
+            color: #78877e;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        /* INTRO BANNER */
+
+        .intro-banner {
+            background: linear-gradient(110deg, #174d35, #28784c);
+            color: white;
+            padding: 23px 26px;
+            border-radius: 15px;
+            margin-bottom: 27px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .intro-banner h3 {
+            font-size: 17px;
+            margin-bottom: 7px;
+        }
+
+        .intro-banner p {
+            font-size: 12px;
+            color: #d9eee0;
+            line-height: 1.6;
+        }
+
+        .banner-icon {
+            font-size: 38px;
+        }
+
+        /* SUMMARY CARDS */
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 22px;
+            border-radius: 14px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.045);
+            border: 1px solid #edf2ee;
+            border-left: 5px solid #29965c;
+            transition: 0.25s;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 22px rgba(0,0,0,0.07);
+        }
+
+        .summary-icon {
+            width: 42px;
+            height: 42px;
+            background: #e8f5ec;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 21px;
+            margin-bottom: 17px;
+        }
+
+        .summary-card p {
+            color: #78877e;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .summary-card h2 {
+            color: #174d35;
+            font-size: 24px;
+            font-weight: 800;
+            overflow-wrap: anywhere;
+        }
+
+        /* SECTION CARDS */
+
+        .section-card {
+            background: white;
+            padding: 24px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.045);
+            border: 1px solid #edf2ee;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section-icon {
+            width: 42px;
+            height: 42px;
+            background: #e8f5ec;
+            color: #176b40;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .section-title h2 {
+            color: #174d35;
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .section-title p {
+            color: #8a968e;
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        .section-label {
+            background: #e8f5ec;
+            color: #237447;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        /* TABLE */
+
+        .table-wrapper {
+            overflow-x: auto;
+            width: 100%;
+        }
+
+        table {
+            width: 100%;
+            min-width: 750px;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #edf6ef;
+            color: #174d35;
+            padding: 15px 13px;
+            text-align: left;
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+            border-bottom: 1px solid #dcebe0;
+        }
+
+        td {
+            padding: 15px 13px;
+            color: #526259;
+            font-size: 12px;
+            border-bottom: 1px solid #edf1ed;
+            white-space: nowrap;
+        }
+
+        tbody tr {
+            transition: 0.2s;
+        }
+
+        tbody tr:hover {
+            background: #f7fbf8;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .record-id {
+            color: #176b40;
+            font-weight: 800;
+        }
+
+        .amount {
+            color: #174d35;
+            font-weight: 700;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #87948b;
+            padding: 38px 15px;
+            font-size: 13px;
+        }
+
+        .empty-icon {
+            display: block;
+            font-size: 29px;
+            margin-bottom: 10px;
+        }
+
+        /* STATUS */
+
+        .status {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .accepted, .paid {
+            background: #dcf5e5;
+            color: #176b39;
+        }
+
+        .rejected, .draft {
+            background: #fff0d9;
+            color: #956000;
+        }
+
+        .finalized, .partial {
+            background: #e5efff;
+            color: #24569b;
+        }
+
+        /* FOOTER */
+
+        .page-footer {
+            text-align: center;
+            color: #94a198;
+            font-size: 11px;
+            padding: 15px 10px 25px;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 1150px) {
+            .summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                width: 220px;
+                min-width: 220px;
+            }
+
+            .page-content {
+                padding: 25px 20px;
+            }
+
+            .topbar {
+                padding: 0 20px;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .dashboard {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 100%;
+                min-height: auto;
+                padding: 18px;
+            }
+
+            .brand {
+                padding-bottom: 15px;
+            }
+
+            .nav-title {
+                padding-top: 15px;
+            }
+
+            .sidebar nav {
+                flex-direction: row;
+                overflow-x: auto;
+                gap: 7px;
+                padding-bottom: 5px;
+            }
+
+            .sidebar .nav-link {
+                white-space: nowrap;
+                padding: 11px 13px;
+                font-size: 11px;
+                flex-shrink: 0;
+            }
+
+            .sidebar-bottom {
+                margin-top: 12px;
+                padding-top: 10px;
+            }
+
+            .topbar {
+                height: 65px;
+                padding: 0 15px;
+            }
+
+            .topbar-tagline {
+                font-size: 10px;
+            }
+
+            .user-info {
+                display: none;
+            }
+
+            .page-content {
+                padding: 22px 13px;
+            }
+
+            .page-heading h1 {
+                font-size: 23px;
+            }
+
+            .summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+
+            .summary-card {
+                padding: 16px;
+            }
+
+            .summary-card h2 {
+                font-size: 20px;
+            }
+
+            .section-card {
+                padding: 17px 13px;
+            }
+
+            .section-title h2 {
+                font-size: 14px;
+            }
+
+            .intro-banner {
+                padding: 18px;
+            }
+
+            .banner-icon {
+                font-size: 29px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    {% include 'farmer_sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div class="topbar-tagline">
+                Quality Milk • Happy Farmers • Healthy Village
+            </div>
+
+            <a class="farmer-profile-icon-link"
+               href="{{ url_for('farmer_profile') }}"
+               aria-label="Open farmer profile">
+                <div class="avatar">👨‍🌾</div>
+            </a>
+
+        </header>
+
+        <section class="page-content">
+
+            <div class="page-heading">
+                <div class="eyebrow">FARMER ACCOUNT</div>
+
+                <h1>My Passbook</h1>
+
+                <p>
+                    Complete details of your milk deliveries,
+                    advances and payments.
+                </p>
+            </div>
+
+            <!-- INTRO BANNER -->
+
+            <div class="intro-banner">
+                <div>
+                    <h3>Your Complete Dairy Account</h3>
+
+                    <p>
+                        Track your accepted milk, earnings,
+                        advances and payments in one place.
+                    </p>
+                </div>
+
+                <div class="banner-icon">📖</div>
+            </div>
+
+            <!-- SUMMARY CARDS -->
+
+            <div class="summary-grid">
+
+                <div class="summary-card">
+                    <div class="summary-icon">🥛</div>
+                    <p>Total Accepted Milk</p>
+                    <h2>{{ "%.2f"|format(total_litres) }} L</h2>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">💰</div>
+                    <p>Total Milk Amount</p>
+                    <h2>₹{{ "%.2f"|format(total_milk_amount) }}</h2>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">💵</div>
+                    <p>Total Advances</p>
+                    <h2>₹{{ "%.2f"|format(total_advances) }}</h2>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">🏦</div>
+                    <p>Total Payments Received</p>
+                    <h2>₹{{ "%.2f"|format(total_paid) }}</h2>
+                </div>
+
+            </div>
+
+            <!-- MILK DELIVERY RECORDS -->
+
+            <div class="section-card">
+
+                <div class="section-header">
+                    <div class="section-title">
+                        <div class="section-icon">🥛</div>
+
+                        <div>
+                            <h2>Milk Delivery Records</h2>
+                            <p>Your daily morning and evening milk collection</p>
+                        </div>
+                    </div>
+
+                    <span class="section-label">MILK RECORDS</span>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Shift</th>
+                                <th>Litres</th>
+                                <th>Fat %</th>
+                                <th>Rate / Litre</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for item in deliveries %}
+                            <tr>
+                                <td>{{ item.delivery_date }}</td>
+                                <td>{{ item.shift|title }}</td>
+                                <td>{{ item.litres }} L</td>
+                                <td>{{ item.fat }}%</td>
+
+                                <td class="amount">
+                                    ₹{{ item.rate_per_litre }}
+                                </td>
+
+                                <td class="amount">
+                                    ₹{{ item.amount }}
+                                </td>
+
+                                <td>
+                                    <span class="status {{ 'accepted' if item.status == 'Accepted' else 'rejected' }}">
+                                        {{ item.status }}
+                                    </span>
+                                </td>
+                            </tr>
+
+                            {% else %}
+                            <tr>
+                                <td colspan="7" class="empty-message">
+                                    <span class="empty-icon">🥛</span>
+                                    No milk delivery records found.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <!-- ADVANCE RECORDS -->
+
+            <div class="section-card">
+
+                <div class="section-header">
+                    <div class="section-title">
+                        <div class="section-icon">💵</div>
+
+                        <div>
+                            <h2>Advance Records</h2>
+                            <p>Details of advances received from the dairy</p>
+                        </div>
+                    </div>
+
+                    <span class="section-label">ADVANCES</span>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Advance ID</th>
+                                <th>Advance Date</th>
+                                <th>Amount</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for item in advances %}
+                            <tr>
+                                <td class="record-id">
+                                    #{{ item.advance_id }}
+                                </td>
+
+                                <td>{{ item.advance_date }}</td>
+
+                                <td class="amount">
+                                    ₹{{ item.amount }}
+                                </td>
+                            </tr>
+
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="empty-message">
+                                    <span class="empty-icon">💵</span>
+                                    No advance records found.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <!-- PAYMENT STATEMENTS -->
+
+            <div class="section-card">
+
+                <div class="section-header">
+                    <div class="section-title">
+                        <div class="section-icon">📄</div>
+
+                        <div>
+                            <h2>Payment Statements</h2>
+                            <p>Your twice-monthly payment statements and transactions</p>
+                        </div>
+                    </div>
+
+                    <span class="section-label">PAYMENTS</span>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Statement ID</th>
+                                <th>Payment ID</th>
+                                <th>Period</th>
+                                <th>Milk Amount</th>
+                                <th>Advance</th>
+                                <th>Net Payable</th>
+                                <th>Paid</th>
+                                <th>Payment Date</th>
+                                <th>Method</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for item in statements %}
+                            <tr>
+                                <td class="record-id">
+                                    STMT-{{ item.statement_id }}
+                                </td>
+
+                                <td>{{ 'PAY-' ~ item.payment_id if item.payment_id else '—' }}</td>
+
+                                <td>
+                                    {{ item.period_start }} to {{ item.period_end }}
+                                </td>
+
+                                <td class="amount">
+                                    ₹{{ item.total_amount }}
+                                </td>
+
+                                <td>
+                                    ₹{{ item.advance_total }}
+                                </td>
+
+                                <td class="amount">
+                                    ₹{{ item.net_payable }}
+                                </td>
+
+                                <td class="amount">
+                                    ₹{{ item.amount_paid or 0 }}
+                                </td>
+
+                                <td>
+                                    {{ item.payment_date or '-' }}
+                                </td>
+
+                                <td>
+                                    {{ item.payment_method or '-' }}
+                                </td>
+
+                                <td>
+                                    <span class="status
+                                        {% if item.status == 'Paid' %}paid
+                                        {% elif item.status == 'Finalized' %}finalized
+                                        {% else %}draft{% endif %}">
+                                        {{ item.status }}
+                                    </span>
+                                </td>
+                            </tr>
+
+                            {% else %}
+                            <tr>
+                                <td colspan="10" class="empty-message">
+                                    <span class="empty-icon">📄</span>
+                                    No payment statements found.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <div class="page-footer">
+                © Village Milk Collection & Payment System
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+</body>
+</html>

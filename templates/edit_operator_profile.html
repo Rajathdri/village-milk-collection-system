@@ -1,0 +1,262 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <title>Edit Operator Profile | Village Milk Collection System</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f4f8f5;
+            color: #263b30;
+            padding: 35px 20px;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: auto;
+        }
+
+        .header {
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            color: #174b32;
+            font-size: 25px;
+        }
+
+        .header p {
+            color: #829087;
+            font-size: 13px;
+            margin-top: 7px;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            border: 1px solid #e2eee5;
+            box-shadow: 0 5px 20px rgba(25,70,40,0.05);
+        }
+
+        .card h2 {
+            font-size: 18px;
+            color: #174b32;
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #52665a;
+            margin-bottom: 9px;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #dce6df;
+            border-radius: 9px;
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        input:focus {
+            border-color: #21834a;
+            box-shadow: 0 0 0 3px rgba(33,131,74,0.10);
+        }
+
+        input[readonly] {
+            background: #f1f6f2;
+            color: #718078;
+            cursor: not-allowed;
+        }
+
+        .note {
+            font-size: 11px;
+            color: #89958e;
+            margin-top: 7px;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 28px;
+        }
+
+        button, .btn {
+            border: none;
+            text-decoration: none;
+            padding: 13px 20px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            text-align: center;
+        }
+
+        button {
+            background: #21834a;
+            color: white;
+        }
+
+        .secondary {
+            background: #eaf2ec;
+            color: #24563a;
+        }
+
+        .flash {
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            background: #fff0f0;
+            color: #bd3939;
+        }
+
+        @media(max-width: 500px) {
+            body {
+                padding: 20px 12px;
+            }
+
+            .card {
+                padding: 22px 18px;
+            }
+
+            .buttons button,
+            .buttons a {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+{% include 'authenticated_navigation.html' %}
+
+<div class="container">
+
+    <div class="header">
+        <h1>Edit Operator Profile</h1>
+        <p>Update your personal information</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="flash">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <div class="card">
+
+        <h2>Personal Information</h2>
+
+        <form method="POST"
+              action="{{ url_for('edit_operator_profile') }}">
+
+            <div class="form-group">
+                <label for="operator_name">Operator Name *</label>
+
+                <input
+                    type="text"
+                    id="operator_name"
+                    name="operator_name"
+                    value="{{ operator.operator_name }}"
+                    maxlength="100"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    value="{{ operator.email or '' }}"
+                    maxlength="150"
+                    placeholder="Enter your email address"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="phone">Phone Number *</label>
+
+                <input
+                    type="tel"
+                    id="phone"
+                    name="phone"
+                    value="{{ operator.phone }}"
+                    maxlength="16"
+                    required
+                    placeholder="Example: +919876543210"
+                >
+
+                <p class="note">
+                    Include your country code when entering your phone number.
+                </p>
+            </div>
+
+            <div class="form-group">
+                <label>Dairy Name</label>
+
+                <input
+                    type="text"
+                    value="{{ operator.dairy_name }}"
+                    readonly
+                >
+            </div>
+
+            <div class="form-group">
+                <label>Dairy Code</label>
+
+                <input
+                    type="text"
+                    value="{{ operator.dairy_code }}"
+                    readonly
+                >
+            </div>
+
+            <div class="buttons">
+
+                <button type="submit">
+                    Save Changes
+                </button>
+
+                <a href="{{ url_for('operator_profile') }}"
+                   class="btn secondary">
+                    Cancel
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+</body>
+</html>

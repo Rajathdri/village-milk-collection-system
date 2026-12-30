@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <title>All Payment History | Village Milk Collection</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: #f3f6f8;
+            color: #1f2937;
+            font-family: Inter, Arial, sans-serif;
+        }
+        .dashboard-layout { min-height: 100vh; display: flex; }
+        .main-area { min-width: 0; width: 100%; }
+        .topbar {
+            min-height: 72px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 30px;
+            background: #111827;
+            color: white;
+        }
+        .topbar h1 { margin: 0; font-size: 20px; }
+        .page-content { max-width: 1600px; margin: auto; padding: 26px; }
+        .page-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+        .page-heading h2 { margin: 0; color: #14213d; }
+        .page-heading p { margin: 6px 0 0; color: #64748b; font-size: 13px; }
+        .filter-card, .month-card {
+            margin-bottom: 18px;
+            padding: 18px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            background: white;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, .04);
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            align-items: end;
+            gap: 11px;
+        }
+        .filter-grid label {
+            display: block;
+            margin-bottom: 6px;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .filter-grid input, .filter-grid select {
+            width: 100%;
+            min-height: 40px;
+            padding: 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            background: white;
+            color: #1f2937;
+        }
+        .actions { display: flex; gap: 9px; }
+        .period-preview {
+            margin: 7px 0 0;
+            color: #64748b;
+            font-size: 11px;
+            line-height: 1.4;
+        }
+        .button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 40px;
+            padding: 9px 14px;
+            border: 0;
+            border-radius: 7px;
+            background: #1d4ed8;
+            color: white;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .button.secondary { background: #475569; }
+        .month-card h3 { margin: 0 0 14px; color: #14213d; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; min-width: 1850px; border-collapse: collapse; }
+        th, td {
+            padding: 10px 9px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+            white-space: nowrap;
+            font-size: 12px;
+        }
+        th { background: #f1f5f9; color: #334155; }
+        .status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            background: #e2e8f0;
+            color: #334155;
+            font-weight: 700;
+        }
+        .status.finalized { background: #dbeafe; color: #1d4ed8; }
+        .status.paid { background: #dcfce7; color: #166534; }
+        .statement-link { color: #1d4ed8; font-weight: 700; }
+        .empty-state { padding: 25px; color: #64748b; text-align: center; }
+        @media (max-width: 1000px) {
+            .filter-grid { grid-template-columns: repeat(2, minmax(130px, 1fr)); }
+            .page-content { padding: 18px; }
+        }
+        @media (max-width: 520px) {
+            .filter-grid { grid-template-columns: 1fr; }
+            .topbar { padding: 14px 18px; }
+        }
+    </style>
+</head>
+<body class="dashboard-layout">
+    {% if current_user.role == 'farmer' %}
+        {% include 'farmer_sidebar.html' %}
+    {% else %}
+        {% include 'secretary_sidebar.html' %}
+    {% endif %}
+
+    <div class="main-area">
+        <header class="topbar"><h1>All Payment History</h1></header>
+        <main class="page-content">
+            <section class="page-heading">
+                <div>
+                    <h2>Payment Records</h2>
+                    <p>Historical statements are listed in period order.</p>
+                </div>
+                {% if current_user.role == 'farmer' %}
+                    <a class="button secondary" href="{{ url_for('my_payment_history') }}">Payment History</a>
+                {% else %}
+                    <a class="button secondary" href="{{ url_for('secretary_payment_history') }}">Payment History</a>
+                {% endif %}
+            </section>
+
+            <form class="filter-card" method="GET" action="{{ url_for('all_payment_history') }}">
+                <div class="filter-grid">
+                    {% if current_user.role == 'secretary' %}
+                    <div>
+                        <label for="dairy_id">Dairy</label>
+                        <select id="dairy_id" name="dairy_id">
+                            <option value="">All authorized dairies</option>
+                            {% for dairy in dairies %}
+                            <option value="{{ dairy.dairy_id }}" {% if dairy_filter == dairy.dairy_id %}selected{% endif %}>
+                                {{ dairy.dairy_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label for="farmer_id">Farmer</label>
+                        <select id="farmer_id" name="farmer_id">
+                            <option value="">All farmers</option>
+                            {% for farmer in farmers %}
+                            <option value="{{ farmer.farmer_id }}"
+                                    data-dairy-id="{{ farmer.dairy_id }}"
+                                    {% if farmer_filter == farmer.farmer_id %}selected{% endif %}>
+                                {{ farmer.dairy_name }} · Farmer {{ farmer.dairy_farmer_no }} - {{ farmer.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                    <div>
+                        <label for="month">Month</label>
+                        <input id="month" type="month" name="month" value="{{ month_filter }}">
+                    </div>
+                    <div>
+                        <label for="period">Payment Period</label>
+                        <select id="period" name="period">
+                            <option value="">Whole month</option>
+                            <option value="first" {% if period_filter == 'first' %}selected{% endif %}>1–15</option>
+                            <option id="secondPeriodOption" value="second" {% if period_filter == 'second' %}selected{% endif %}>16–month-end</option>
+                        </select>
+                        <p class="period-preview" id="periodPreview" aria-live="polite"></p>
+                    </div>
+                    <div>
+                        <label for="status">Statement status</label>
+                        <select id="status" name="status">
+                            <option value="">All statuses</option>
+                            {% for status in ('Draft', 'Finalized', 'Paid') %}
+                            <option value="{{ status }}" {% if status_filter == status %}selected{% endif %}>{{ status }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="actions">
+                        <button class="button" type="submit">Filter</button>
+                        <a class="button secondary" href="{{ url_for('all_payment_history') }}">Reset</a>
+                    </div>
+                </div>
+            </form>
+
+            {% for group in history_groups %}
+            <section class="month-card">
+                <h3>{{ group.month }}</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Farmer ID</th>
+                                <th>Farmer</th>
+                                <th>Dairy</th>
+                                <th>Period</th>
+                                <th>Start</th>
+                                <th>End</th>
+                                <th>Morning L</th>
+                                <th>Evening L</th>
+                                <th>Total L</th>
+                                <th>Milk Amount</th>
+                                <th>Advances</th>
+                                <th>Net Payable</th>
+                                <th>Status</th>
+                                <th>Finalized At</th>
+                                <th>Finalized By</th>
+                                <th>Payment Date</th>
+                                <th>Payment Details</th>
+                                <th>Statement</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in group.records %}
+                            <tr>
+                                <td>{{ item.dairy_farmer_no }}</td>
+                                <td>{{ item.farmer_name }}</td>
+                                <td>{{ item.dairy_name }} ({{ item.dairy_code }})</td>
+                                <td>
+                                    {% if item.period_start.day <= 15 %}1–15{% else %}16–{{ item.period_end.day }}{% endif %}
+                                </td>
+                                <td>{{ item.period_start.strftime('%d-%m-%Y') }}</td>
+                                <td>{{ item.period_end.strftime('%d-%m-%Y') }}</td>
+                                <td>{{ item.morning_litres }}</td>
+                                <td>{{ item.evening_litres }}</td>
+                                <td>{{ item.total_litres }}</td>
+                                <td>₹{{ item.total_amount }}</td>
+                                <td>₹{{ item.advance_total }}</td>
+                                <td>₹{{ item.net_payable }}</td>
+                                <td><span class="status {{ item.status|lower }}">{{ item.status }}</span></td>
+                                <td>{{ item.finalized_at or '—' }}</td>
+                                <td>{{ item.finalized_by_name or '—' }}</td>
+                                <td>{{ item.payment_date or '—' }}</td>
+                                <td>
+                                    {% if item.amount_paid is not none %}
+                                        ₹{{ item.amount_paid }} · {{ item.payment_method or '—' }}
+                                        {% if item.payment_id %}<br>Payment ID: PAY-{{ item.payment_id }}{% endif %}
+                                        {% if item.payment_recorded_by %}<br>by {{ item.payment_recorded_by }}{% endif %}
+                                    {% else %}—{% endif %}
+                                </td>
+                                <td>
+                                    <a class="statement-link"
+                                       href="{{ url_for('payment_statement_detail', statement_id=item.statement_id) }}">
+                                        Open STMT-{{ item.statement_id }}
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            {% else %}
+            <section class="month-card empty-state">No payment statements match these filters.</section>
+            {% endfor %}
+        </main>
+    </div>
+    <script>
+        const paymentMonth = document.getElementById("month");
+        const paymentPeriod = document.getElementById("period");
+        const secondPeriodOption = document.getElementById("secondPeriodOption");
+        const periodPreview = document.getElementById("periodPreview");
+        const dairySelect = document.getElementById("dairy_id");
+        const farmerSelect = document.getElementById("farmer_id");
+
+        function filterFarmersByDairy() {
+            if (!dairySelect || !farmerSelect) return;
+
+            const selectedDairyId = dairySelect.value;
+            let selectedFarmerStillVisible = false;
+
+            Array.from(farmerSelect.options).forEach(function (option) {
+                if (!option.dataset.dairyId) {
+                    option.hidden = false;
+                    return;
+                }
+
+                const visible = !selectedDairyId ||
+                    option.dataset.dairyId === selectedDairyId;
+                option.hidden = !visible;
+                option.disabled = !visible;
+                if (visible && option.selected) {
+                    selectedFarmerStillVisible = true;
+                }
+            });
+
+            if (
+                farmerSelect.value &&
+                !selectedFarmerStillVisible
+            ) {
+                farmerSelect.value = "";
+            }
+        }
+
+        if (dairySelect) {
+            dairySelect.addEventListener("change", filterFarmersByDairy);
+        }
+
+        function updatePeriodDisplay() {
+            if (!paymentMonth.value) {
+                secondPeriodOption.textContent = "16–month-end";
+                if (paymentPeriod.value === "first") {
+                    periodPreview.textContent = "Showing 1–15 across all months.";
+                } else if (paymentPeriod.value === "second") {
+                    periodPreview.textContent =
+                        "Showing 16–month-end; the last date varies by month.";
+                } else {
+                    periodPreview.textContent = "Showing all months and periods.";
+                }
+                return;
+            }
+
+            const [year, month] = paymentMonth.value.split("-").map(Number);
+            const monthEnd = new Date(year, month, 0).getDate();
+            const monthName = new Intl.DateTimeFormat("en", {
+                month: "long"
+            }).format(new Date(year, month - 1, 1));
+            secondPeriodOption.textContent = `16–${monthEnd}`;
+
+            if (paymentPeriod.value === "first") {
+                periodPreview.textContent = `Selected period: 1–15 ${monthName} ${year}`;
+            } else if (paymentPeriod.value === "second") {
+                periodPreview.textContent =
+                    `Selected period: 16–${monthEnd} ${monthName} ${year}`;
+            } else {
+                periodPreview.textContent = `Showing the whole month: ${monthName} ${year}`;
+            }
+        }
+
+        paymentMonth.addEventListener("change", updatePeriodDisplay);
+        paymentPeriod.addEventListener("change", updatePeriodDisplay);
+        filterFarmersByDairy();
+        updatePeriodDisplay();
+    </script>
+</body>
+</html>

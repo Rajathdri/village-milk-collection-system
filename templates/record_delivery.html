@@ -1,0 +1,1071 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <title>Milk Collection | Village Milk Collection System</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f3f7f3;
+            color: #243b2d;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+
+        .sidebar {
+            width: 250px;
+            min-width: 250px;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #10452e, #063522);
+            color: white;
+            padding: 25px 17px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 5px 8px 25px;
+            border-bottom: 1px solid rgba(255,255,255,0.13);
+        }
+
+        .brand-icon {
+            width: 43px;
+            height: 43px;
+            background: rgba(255,255,255,0.13);
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            font-size: 24px;
+        }
+
+        .sidebar-brand h2 {
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .sidebar-brand p {
+            font-size: 10px;
+            color: #b9d6c3;
+            margin-top: 4px;
+        }
+
+        .sidebar-label {
+            color: #9dbdab;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.3px;
+            padding: 28px 12px 12px;
+        }
+
+        .nav-links {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .nav-links a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: #d5e6da;
+            padding: 13px 14px;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .nav-links a:hover {
+            background: rgba(255,255,255,0.10);
+            color: white;
+        }
+
+        .nav-links a.active {
+            background: #27864c;
+            color: white;
+            font-weight: 800;
+        }
+
+        .nav-icon {
+            width: 20px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            padding-top: 25px;
+            border-top: 1px solid rgba(255,255,255,0.12);
+        }
+
+        .sidebar-bottom a {
+            display: block;
+            text-decoration: none;
+            color: #ffe0dc;
+            padding: 13px 14px;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .sidebar-bottom a:hover {
+            background: rgba(255,255,255,0.10);
+        }
+
+        /* MAIN AREA */
+
+        .main-area {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            min-height: 76px;
+            background: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 35px;
+            gap: 15px;
+            box-shadow: 0 2px 12px rgba(20,60,35,0.05);
+        }
+
+        .topbar h2 {
+            font-size: 17px;
+            color: #164b32;
+        }
+
+        .topbar p {
+            font-size: 11px;
+            color: #829187;
+            margin-top: 5px;
+        }
+
+        .profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .profile-icon {
+            width: 39px;
+            height: 39px;
+            border-radius: 50%;
+            background: #e2f3e7;
+            color: #17683b;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+
+        .profile-info strong {
+            display: block;
+            font-size: 12px;
+            color: #164b32;
+        }
+
+        .profile-info span {
+            display: block;
+            font-size: 10px;
+            color: #829187;
+            margin-top: 3px;
+        }
+
+        /* PAGE */
+
+        .page-container {
+            max-width: 1150px;
+            margin: auto;
+            padding: 32px;
+        }
+
+        .breadcrumb {
+            margin-bottom: 20px;
+            font-size: 12px;
+            color: #829087;
+        }
+
+        .breadcrumb a {
+            color: #21834d;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .page-heading {
+            display: flex;
+            align-items: center;
+            gap: 17px;
+            margin-bottom: 24px;
+        }
+
+        .heading-icon {
+            width: 58px;
+            height: 58px;
+            flex-shrink: 0;
+            border-radius: 14px;
+            background: #eaf5ed;
+            display: grid;
+            place-items: center;
+            font-size: 29px;
+        }
+
+        .page-heading h1 {
+            color: #164b35;
+            font-size: 26px;
+            margin-bottom: 7px;
+            font-weight: 800;
+        }
+
+        .page-heading p {
+            color: #7b887f;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        /* FORM CARD */
+
+        .form-card {
+            background: white;
+            border: 1px solid #e5eee7;
+            padding: 32px 35px;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(22,75,53,0.06);
+        }
+
+        .section-title {
+            color: #164b35;
+            font-size: 16px;
+            font-weight: 800;
+            margin: 30px 0 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e5eee7;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .section-title:first-of-type {
+            margin-top: 0;
+        }
+
+        .section-number {
+            width: 25px;
+            height: 25px;
+            border-radius: 7px;
+            background: #eaf5ed;
+            color: #21834d;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0 22px;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 9px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #405447;
+        }
+
+        .required {
+            color: #dc5555;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            height: 48px;
+            padding: 0 14px;
+            border: 1px solid #dce7de;
+            border-radius: 8px;
+            background: #fbfdfb;
+            color: #26382b;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #21834d;
+            box-shadow: 0 0 0 3px rgba(33,131,77,0.10);
+            background: white;
+        }
+
+        .form-group input::placeholder {
+            color: #a0aaa2;
+        }
+
+        .form-hint {
+            display: block;
+            margin-top: 8px;
+            color: #87928a;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        /* NOTE */
+
+        .form-note {
+            display: flex;
+            gap: 12px;
+            margin-top: 10px;
+            padding: 15px;
+            background: #f0f8f2;
+            border: 1px solid #dcecdf;
+            border-radius: 9px;
+        }
+
+        .note-icon {
+            font-size: 19px;
+        }
+
+        .form-note p {
+            margin: 0;
+            color: #52715c;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        /* BUTTON */
+
+        .form-actions {
+            margin-top: 28px;
+        }
+
+        .submit-btn {
+            width: 100%;
+            height: 50px;
+            background: #21834d;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .submit-btn:hover {
+            background: #17683b;
+            transform: translateY(-1px);
+        }
+
+        .footer-note {
+            text-align: center;
+            color: #9aa59d;
+            font-size: 11px;
+            margin: 25px 0 0;
+        }
+
+        .collection-records-card {
+            margin-top: 24px;
+            padding: 24px;
+            border: 1px solid var(--app-border);
+            border-radius: 16px;
+            background: var(--app-card);
+            box-shadow: 0 8px 30px rgba(22,75,53,0.06);
+        }
+
+        .collection-records-heading {
+            margin-bottom: 18px;
+        }
+
+        .collection-records-heading h2 {
+            color: var(--app-text);
+            font-size: 18px;
+        }
+
+        .collection-records-heading p {
+            margin-top: 5px;
+            color: var(--app-muted);
+            font-size: 12px;
+        }
+
+        .collection-records-filter {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+            align-items: end;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .collection-records-filter .form-group {
+            margin: 0;
+        }
+
+        .collection-records-filter .filter-btn {
+            min-height: 48px;
+            padding: 0 20px;
+            border: 0;
+            border-radius: 8px;
+            background: var(--app-accent);
+            color: #fff;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .collection-records-filter .filter-btn:hover {
+            background: var(--app-accent-secondary);
+        }
+
+        .collection-records-table-wrap {
+            overflow-x: auto;
+        }
+
+        .collection-records-table {
+            width: 100%;
+            border-collapse: collapse;
+            color: var(--app-text);
+            font-size: 13px;
+            text-align: left;
+        }
+
+        .collection-records-table th,
+        .collection-records-table td {
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--app-border);
+            white-space: nowrap;
+        }
+
+        .collection-records-table th {
+            color: var(--app-muted);
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .collection-records-table tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .collection-records-empty {
+            padding: 18px;
+            border: 1px dashed var(--app-border);
+            border-radius: 10px;
+            color: var(--app-muted);
+            font-size: 13px;
+            text-align: center;
+        }
+
+        /* POPUP NOTIFICATION */
+
+        .popup-container {
+            position: fixed;
+            top: 25px;
+            right: 25px;
+            z-index: 9999;
+            width: min(390px, calc(100% - 30px));
+        }
+
+        .popup-message {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 17px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.16);
+            border-left: 5px solid #16a34a;
+            animation: popupSlide 0.4s ease;
+        }
+
+        .popup-message.error {
+            border-left-color: #dc2626;
+        }
+
+        .popup-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #e7f7ed;
+            color: #15803d;
+            display: grid;
+            place-items: center;
+            font-size: 21px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        .popup-message.error .popup-icon {
+            background: #feecec;
+            color: #dc2626;
+        }
+
+        .popup-text {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .popup-text strong {
+            display: block;
+            color: #174d35;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .popup-text p {
+            color: #68776d;
+            font-size: 12px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .popup-message.error .popup-text strong {
+            color: #b42318;
+        }
+
+        .popup-close {
+            border: none;
+            background: transparent;
+            color: #87948b;
+            font-size: 22px;
+            cursor: pointer;
+            padding: 3px 5px;
+            align-self: flex-start;
+        }
+
+        .popup-close:hover {
+            color: #263b30;
+        }
+
+        .popup-message.hide {
+            opacity: 0;
+            transform: translateX(35px);
+            transition: 0.35s;
+        }
+
+        @keyframes popupSlide {
+            from {
+                opacity: 0;
+                transform: translateX(35px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* RESPONSIVE */
+
+        @media(max-width: 850px) {
+            .layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 100%;
+                min-height: auto;
+                padding: 14px;
+            }
+
+            .sidebar-brand {
+                padding-bottom: 13px;
+            }
+
+            .sidebar-label {
+                padding: 15px 5px 9px;
+            }
+
+            .nav-links {
+                flex-direction: row;
+                overflow-x: auto;
+                padding-bottom: 8px;
+            }
+
+            .nav-links a {
+                flex: 0 0 auto;
+                white-space: nowrap;
+            }
+
+            .sidebar-bottom {
+                padding-top: 8px;
+            }
+
+            .sidebar-bottom a {
+                display: inline-block;
+            }
+
+            .topbar {
+                padding: 15px 20px;
+            }
+
+            .page-container {
+                padding: 24px 20px;
+            }
+        }
+
+        @media(max-width: 600px) {
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .page-container {
+                padding: 20px 14px;
+            }
+
+            .form-card {
+                padding: 23px 18px;
+            }
+
+            .collection-records-card {
+                padding: 18px 14px;
+            }
+
+            .collection-records-filter {
+                grid-template-columns: 1fr;
+            }
+
+            .collection-records-filter .filter-btn {
+                width: 100%;
+            }
+
+            .page-heading h1 {
+                font-size: 21px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .popup-container {
+                top: 12px;
+                right: 12px;
+                width: calc(100% - 24px);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    {% include 'operator_sidebar.html' %}
+
+    <div class="main-area">
+
+        <header class="topbar">
+
+            <div>
+                <h2>Milk Collection Management</h2>
+                <p>Quality Milk • Happy Farmers • Healthy Village</p>
+            </div>
+
+            <a class="profile operator-profile-link"
+               href="{{ url_for('operator_profile') }}">
+                <div class="profile-icon operator-profile-avatar">👤</div>
+
+                <div class="profile-info">
+                    <strong>{{ current_user.username }}</strong>
+                    <span>Operator Account</span>
+                </div>
+            </a>
+
+        </header>
+
+        <main class="page-container">
+
+            <!-- FLASH POPUP MESSAGES -->
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+
+                    <div class="popup-container">
+                        <div class="popup-message
+                            {% if category == 'error' or category == 'danger' %}error{% endif %}"
+                            role="alert"
+                            aria-live="polite">
+
+                            <div class="popup-icon">
+                                {% if category == 'error' or category == 'danger' %}
+                                    ✕
+                                {% else %}
+                                    ✓
+                                {% endif %}
+                            </div>
+
+                            <div class="popup-text">
+                                <strong>
+                                    {% if category == 'error' or category == 'danger' %}
+                                        Delivery Failed
+                                    {% else %}
+                                        Milk Delivery Saved!
+                                    {% endif %}
+                                </strong>
+
+                                <p>{{ message }}</p>
+                            </div>
+
+                            <button type="button"
+                                    class="popup-close"
+                                    aria-label="Close notification">
+                                &times;
+                            </button>
+
+                        </div>
+                    </div>
+
+                {% endfor %}
+            {% endwith %}
+
+            <div class="breadcrumb">
+                Milk Collection
+            </div>
+
+            <div class="page-heading">
+
+                <div class="heading-icon">🥛</div>
+
+                <div>
+                    <h1>Record Milk Delivery</h1>
+
+                    <p>
+                        Enter and save the farmer's milk collection details
+                        for the selected date and shift.
+                    </p>
+                </div>
+
+            </div>
+
+            <section class="form-card">
+
+                <form method="POST">
+
+                    <h3 class="section-title">
+                        <span class="section-number">1</span>
+                        Farmer Information
+                    </h3>
+
+                    <div class="form-group">
+
+                        <label for="farmer_id">
+                            Enter Farmer ID in your dairy <span class="required">*</span>
+                        </label>
+
+                        <input type="number"
+                               name="farmer_id"
+                               id="farmer_id"
+                               list="farmer-options"
+                               min="1"
+                               step="1"
+                               inputmode="numeric"
+                               placeholder="Enter Farmer ID in your dairy"
+                               required>
+
+                        <datalist id="farmer-options">
+                            {% for farmer in farmers %}
+                                <option value="{{ farmer.dairy_farmer_no }}"
+                                        data-farmer-name="{{ farmer.name }}"
+                                        label="{{ farmer.dairy_farmer_no }} - {{ farmer.name }} - {{ farmer.village }}"></option>
+                            {% endfor %}
+                        </datalist>
+
+                        <span class="form-hint"
+                              id="farmer-name-message"
+                              aria-live="polite">
+                            Enter the farmer ID to display the farmer's name.
+                        </span>
+
+                    </div>
+
+                    <h3 class="section-title">
+                        <span class="section-number">2</span>
+                        Delivery Details
+                    </h3>
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+
+                            <label for="delivery_date">
+                                Delivery Date <span class="required">*</span>
+                            </label>
+
+                            <!-- Today is selected by default.
+                                 Operator can select another date. -->
+
+                            <input
+                                type="date"
+                                name="delivery_date"
+                                id="delivery_date"
+                                value="{{ today_date }}"
+                                required>
+
+                            <span class="form-hint">
+                                Today's date is selected automatically.
+                                You can choose another date if needed.
+                            </span>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label for="shift">
+                                Collection Shift <span class="required">*</span>
+                            </label>
+
+                            <select name="shift"
+                                    id="shift"
+                                    required>
+
+                                <option value="">Select Shift</option>
+                                <option value="morning">Morning</option>
+                                <option value="evening">Evening</option>
+
+                            </select>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label for="litres">
+                                Milk Quantity (Litres)
+                                <span class="required">*</span>
+                            </label>
+
+                            <input
+                                type="number"
+                                name="litres"
+                                id="litres"
+                                step="0.01"
+                                min="0.01"
+                                required
+                                placeholder="Example: 5.50">
+
+                            <span class="form-hint">
+                                Enter the total quantity received in litres.
+                            </span>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label for="fat">
+                                Fat Percentage
+                                <span class="required">*</span>
+                            </label>
+
+                            <input
+                                type="number"
+                                name="fat"
+                                id="fat"
+                                step="0.01"
+                                min="0"
+                                max="9"
+                                required
+                                placeholder="Example: 4.50">
+
+                            <span class="form-hint">
+                                Enter the fat percentage measured during testing.
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="form-note">
+
+                        <span class="note-icon">ℹ️</span>
+
+                        <p>
+                            <strong>Before saving:</strong>
+                            Verify the farmer, delivery date, shift,
+                            milk quantity and fat percentage.
+                            Each farmer can have only one entry per shift per day.
+                            Existing delivery validation and payment calculations
+                            are handled by the application.
+                        </p>
+
+                    </div>
+
+                    <div class="form-actions">
+
+                        <button type="submit" class="submit-btn">
+                            ✓ Save Milk Delivery
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+            <section class="collection-records-card" aria-labelledby="collection-records-title">
+                <div class="collection-records-heading">
+                    <h2 id="collection-records-title">Collection Details</h2>
+                    <p>
+                        {{ selected_collection_date.strftime("%d %b %Y") }}
+                        · {{ selected_collection_shift|title }} collection
+                    </p>
+                </div>
+
+                <form method="GET"
+                      action="{{ url_for('record_delivery') }}"
+                      class="collection-records-filter">
+                    <div class="form-group">
+                        <label for="collection_date">Collection Date</label>
+                        <input type="date"
+                               id="collection_date"
+                               name="collection_date"
+                               value="{{ selected_collection_date.isoformat() }}"
+                               required>
+                    </div>
+                    <div class="form-group">
+                        <label for="collection_shift">Collection Shift</label>
+                        <select id="collection_shift"
+                                name="collection_shift"
+                                required>
+                            <option value="morning" {% if selected_collection_shift == 'morning' %}selected{% endif %}>Morning</option>
+                            <option value="evening" {% if selected_collection_shift == 'evening' %}selected{% endif %}>Evening</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="filter-btn">Show Details</button>
+                </form>
+
+                {% if collection_records %}
+                <div class="collection-records-table-wrap">
+                    <table class="collection-records-table">
+                        <thead>
+                            <tr>
+                                <th>Farmer ID</th>
+                                <th>Farmer Name</th>
+                                <th>Milk (L)</th>
+                                <th>Fat (%)</th>
+                                <th>Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in collection_records %}
+                            <tr>
+                                <td>{{ record.dairy_farmer_no }}</td>
+                                <td>{{ record.farmer_name }}</td>
+                                <td>{{ "%.2f"|format(record.litres or 0) }}</td>
+                                <td>{{ "%.2f"|format(record.fat or 0) }}%</td>
+                                <td>₹{{ "%.2f"|format(record.amount or 0) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="collection-records-empty">
+                    No milk collection records were found for this date and shift.
+                </div>
+                {% endif %}
+            </section>
+
+            <p class="footer-note">
+                Village Milk Collection & Payment System
+            </p>
+
+        </main>
+
+    </div>
+
+</div>
+
+<script>
+    // POPUP AUTO-CLOSE AND MANUAL CLOSE
+
+    document.querySelectorAll(".popup-message").forEach(function(popup) {
+
+        function closePopup() {
+            popup.classList.add("hide");
+
+            setTimeout(function() {
+                const container = popup.closest(".popup-container");
+
+                if (container) {
+                    container.remove();
+                }
+            }, 350);
+        }
+
+        const closeButton = popup.querySelector(".popup-close");
+
+        closeButton.addEventListener("click", closePopup);
+
+        setTimeout(closePopup, 4000);
+    });
+
+    const farmerIdInput = document.getElementById("farmer_id");
+    const farmerNameMessage =
+        document.getElementById("farmer-name-message");
+    const farmerOptions = Array.from(
+        document.querySelectorAll("#farmer-options option")
+    );
+
+    function updateFarmerName() {
+        const farmerId = farmerIdInput.value.trim();
+        farmerIdInput.setCustomValidity("");
+
+        if (!farmerId) {
+            farmerNameMessage.textContent =
+                "Enter the Farmer ID in your dairy to display the farmer's name.";
+            return;
+        }
+
+        const selectedFarmer = farmerOptions.find(function(option) {
+            return option.value === farmerId;
+        });
+
+        if (!selectedFarmer) {
+            farmerNameMessage.textContent =
+                "No active farmer was found with this ID in your dairy.";
+            farmerIdInput.setCustomValidity(
+                "Enter a valid active Farmer ID in your dairy."
+            );
+            return;
+        }
+
+        farmerNameMessage.textContent =
+            "Farmer Name: " + selectedFarmer.dataset.farmerName;
+    }
+
+    farmerIdInput.addEventListener("input", updateFarmerName);
+
+    const shiftInput = document.getElementById("shift");
+    shiftInput.value = new Date().getHours() < 12 ? "morning" : "evening";
+</script>
+
+</body>
+</html>

@@ -1,0 +1,684 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <title>My Payment Statements | Village Milk Collection System</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f4f7f2;
+            color: #26352b;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+            width: 100%;
+        }
+
+        /* FARMER SIDEBAR */
+
+        .sidebar {
+            width: 250px;
+            min-width: 250px;
+            max-width: 250px;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #10452e, #063522);
+            color: #ffffff;
+            padding: 28px 18px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 10px 25px;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .brand-icon {
+            width: 42px;
+            height: 42px;
+            min-width: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255,255,255,0.12);
+            border-radius: 12px;
+            font-size: 23px;
+        }
+
+        .brand h2 {
+            color: white;
+            font-size: 17px;
+            font-weight: 800;
+            line-height: 1.5;
+        }
+
+        .brand p {
+            color: #b9d4c2;
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        .nav-title {
+            color: #9fc5ac;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin: 28px 10px 12px;
+        }
+
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+        }
+
+        .sidebar .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 12px 13px;
+            margin-bottom: 6px;
+            color: #e0eee4;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 8px;
+            transition: 0.2s;
+        }
+
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            background: #27864c;
+            color: white;
+        }
+
+        .nav-icon {
+            width: 20px;
+            min-width: 20px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            padding-top: 25px;
+            border-top: 1px solid rgba(255,255,255,0.15);
+        }
+
+        /* MAIN CONTENT */
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            height: 76px;
+            background: white;
+            padding: 0 35px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e8eee8;
+        }
+
+        .topbar-text h3 {
+            color: #214c35;
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .topbar-text p {
+            color: #87938a;
+            font-size: 11px;
+            margin-top: 4px;
+        }
+
+        .profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .profile-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #e2f1e6;
+            color: #267047;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 14px;
+        }
+
+        .profile-info strong {
+            display: block;
+            color: #244a34;
+            font-size: 12px;
+        }
+
+        .profile-info span {
+            color: #89958d;
+            font-size: 10px;
+        }
+
+        /* PAGE CONTENT */
+
+        .content {
+            padding: 32px 35px;
+            max-width: 1500px;
+            margin: auto;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .section-label {
+            display: inline-block;
+            background: #e2f1e6;
+            color: #267047;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+
+        .page-heading h1 {
+            color: #214c35;
+            font-size: 25px;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .page-heading p {
+            color: #829087;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        /* PAYMENT BANNER */
+
+        .payment-banner {
+            background: linear-gradient(110deg, #10452e, #267047);
+            color: white;
+            padding: 24px 27px;
+            border-radius: 13px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 5px 18px rgba(16,69,46,0.12);
+        }
+
+        .payment-banner h3 {
+            font-size: 16px;
+            margin-bottom: 7px;
+        }
+
+        .payment-banner p {
+            color: #d3e8d9;
+            font-size: 11px;
+            line-height: 1.6;
+        }
+
+        .payment-icon {
+            font-size: 39px;
+        }
+
+        /* INFORMATION BANNER */
+
+        .info-banner {
+            background: #e9f4eb;
+            border-left: 4px solid #318454;
+            padding: 18px 21px;
+            border-radius: 9px;
+            margin-bottom: 25px;
+            color: #386348;
+            font-size: 12px;
+            line-height: 1.8;
+        }
+
+        .info-banner strong {
+            color: #205b38;
+        }
+
+        /* TABLE CARD */
+
+        .table-container {
+            background: white;
+            padding: 25px;
+            border-radius: 13px;
+            border: 1px solid #e8eee8;
+            box-shadow: 0 4px 15px rgba(30,65,43,0.05);
+        }
+
+        .table-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .table-heading h3 {
+            color: #244a34;
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .table-heading p {
+            color: #8a968e;
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        .table-badge {
+            background: #e8f4eb;
+            color: #267047;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 900px;
+            border-collapse: collapse;
+            text-align: center;
+        }
+
+        th {
+            background: #edf5ef;
+            color: #315b40;
+            padding: 15px 12px;
+            font-size: 10px;
+            font-weight: 800;
+            white-space: nowrap;
+            border-bottom: 1px solid #dfeae1;
+        }
+
+        td {
+            padding: 15px 12px;
+            border-bottom: 1px solid #edf0ed;
+            font-size: 11px;
+            color: #536158;
+            white-space: nowrap;
+        }
+
+        tbody tr:hover {
+            background: #f7fbf7;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .statement-id {
+            color: #267047;
+            font-weight: 800;
+        }
+
+        .net-payable {
+            color: #1d6845;
+            font-weight: 800;
+            font-size: 13px;
+        }
+
+        .money {
+            font-weight: 600;
+            color: #405a48;
+        }
+
+        /* STATUS */
+
+        .status {
+            display: inline-block;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .Draft {
+            background: #fff3d8;
+            color: #a66a00;
+        }
+
+        .Finalized {
+            background: #e5edff;
+            color: #2857b8;
+        }
+
+        .Paid {
+            background: #e1f4e6;
+            color: #168044;
+        }
+
+        /* EMPTY STATE */
+
+        .empty {
+            text-align: center;
+            padding: 55px 20px;
+        }
+
+        .empty-icon {
+            font-size: 45px;
+            margin-bottom: 15px;
+        }
+
+        .empty h3 {
+            color: #315b40;
+            font-size: 17px;
+            margin-bottom: 10px;
+        }
+
+        .empty p {
+            color: #89958d;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        /* FOOTER */
+
+        .footer {
+            text-align: center;
+            color: #9aa59d;
+            font-size: 10px;
+            padding: 30px 15px 20px;
+        }
+
+        /* TABLET */
+
+        @media (max-width: 900px) {
+            .content {
+                padding: 25px 20px;
+            }
+
+            .topbar {
+                padding: 0 20px;
+            }
+        }
+
+        /* MOBILE */
+
+        @media (max-width: 750px) {
+            .layout {
+                display: block;
+            }
+
+            .sidebar {
+                width: 100%;
+                max-width: 100%;
+                min-width: 0;
+                min-height: auto;
+                padding: 18px;
+            }
+
+            .sidebar nav {
+                flex-direction: row;
+                overflow-x: auto;
+                gap: 5px;
+            }
+
+            .sidebar .nav-link {
+                width: auto;
+                white-space: nowrap;
+                margin-bottom: 0;
+            }
+
+            .sidebar-bottom {
+                margin-top: 15px;
+                padding-top: 12px;
+            }
+
+            .topbar {
+                height: 65px;
+                padding: 0 15px;
+            }
+
+            .content {
+                padding: 23px 14px;
+            }
+
+            .page-heading h1 {
+                font-size: 21px;
+            }
+
+            .payment-banner {
+                padding: 19px;
+            }
+
+            .table-container {
+                padding: 15px;
+            }
+
+            .table-heading {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .profile-info {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- SHARED FARMER SIDEBAR -->
+    {% include 'farmer_sidebar.html' %}
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+
+        <!-- TOPBAR -->
+        <header class="topbar">
+
+            <div class="topbar-text">
+                <h3>Farmer Portal</h3>
+                <p>Quality Milk • Happy Farmers • Healthy Village</p>
+            </div>
+
+            <a class="farmer-profile-icon-link"
+               href="{{ url_for('farmer_profile') }}"
+               aria-label="Open farmer profile">
+                <div class="profile-icon">👨‍🌾</div>
+            </a>
+
+        </header>
+
+        <main class="content">
+
+            <!-- PAGE HEADING -->
+            <section class="page-heading">
+
+                <span class="section-label">FARMER PORTAL</span>
+
+                <h1>My Payment Statements</h1>
+
+                <p>
+                    View your twice-monthly payment statements, milk collection
+                    earnings, advance deductions and final payable amounts.
+                </p>
+
+            </section>
+
+            <!-- PAYMENT OVERVIEW -->
+            <section class="payment-banner">
+
+                <div>
+                    <h3>Your Payment Overview</h3>
+
+                    <p>
+                        Review your milk collection earnings and payment
+                        statements for each payment period.
+                    </p>
+                </div>
+
+                <div class="payment-icon">💰</div>
+
+            </section>
+
+            <!-- PAYMENT INFORMATION -->
+            <div class="info-banner">
+                <strong>Payment Information:</strong>
+
+                Your net payable amount is calculated after deducting
+                applicable advances from your total milk collection amount.
+                Statement status shows the current payment progress.
+            </div>
+
+            <!-- PAYMENT TABLE -->
+            <section class="table-container">
+
+                {% if statements %}
+
+                    <div class="table-heading">
+
+                        <div>
+                            <h3>Payment Statement History</h3>
+                            <p>Your generated payment records</p>
+                        </div>
+
+                        <span class="table-badge">
+                            Payment Statement
+                        </span>
+
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table>
+
+                            <thead>
+                                <tr>
+                                    <th>Statement ID</th>
+                                    <th>Period Start</th>
+                                    <th>Period End</th>
+                                    <th>Total Litres</th>
+                                    <th>Total Amount</th>
+                                    <th>Advances</th>
+                                    <th>Net Payable</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for statement in statements %}
+
+                                <tr>
+
+                                    <td class="statement-id">
+                                        STMT-{{ statement.statement_id }}
+                                    </td>
+
+                                    <td>
+                                        {{ statement.period_start.strftime('%d-%m-%Y') }}
+                                    </td>
+
+                                    <td>
+                                        {{ statement.period_end.strftime('%d-%m-%Y') }}
+                                    </td>
+
+                                    <td>
+                                        {{ statement.total_litres }}
+                                    </td>
+
+                                    <td class="money">
+                                        ₹{{ statement.total_amount }}
+                                    </td>
+
+                                    <td class="money">
+                                        ₹{{ statement.advance_total }}
+                                    </td>
+
+                                    <td class="net-payable">
+                                        ₹{{ statement.net_payable }}
+                                    </td>
+
+                                    <td>
+                                        <span class="status {{ statement.status }}">
+                                            {{ statement.status }}
+                                        </span>
+                                    </td>
+
+                                </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                {% else %}
+
+                    <div class="empty">
+
+                        <div class="empty-icon">📄</div>
+
+                        <h3>No Payment Statements Found</h3>
+
+                        <p>
+                            Your payment-period statements will appear here
+                            after the Secretary generates them.
+                        </p>
+
+                    </div>
+
+                {% endif %}
+
+            </section>
+
+            <footer class="footer">
+                © 2026 Village Milk Collection System
+                | Farmer Payment Portal
+            </footer>
+
+        </main>
+
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,398 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Generate Payment Statements | Village Milk</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f4f7f2;
+            color: #26352b;
+        }
+
+        .dashboard-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            padding: 30px 38px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .topbar h1 {
+            font-size: 24px;
+            color: #214c35;
+            font-weight: 800;
+        }
+
+        .topbar p {
+            color: #829087;
+            font-size: 13px;
+            margin-top: 6px;
+        }
+
+        .role-label {
+            background: #e1f0e5;
+            color: #246341;
+            padding: 10px 16px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .page-heading h2 {
+            color: #254a34;
+            font-size: 21px;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .page-heading p {
+            color: #829087;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .form-container {
+            max-width: 750px;
+            background: white;
+            padding: 32px;
+            border-radius: 15px;
+            border: 1px solid #e8eee8;
+            box-shadow: 0 4px 15px rgba(30,65,43,0.05);
+        }
+
+        .form-icon {
+            width: 55px;
+            height: 55px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #e8f4eb;
+            border-radius: 13px;
+            font-size: 27px;
+            margin-bottom: 20px;
+        }
+
+        .form-container h3 {
+            color: #244a34;
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+
+        .form-description {
+            color: #849087;
+            font-size: 12px;
+            line-height: 1.7;
+            margin-bottom: 25px;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        .form-group label {
+            display: block;
+            color: #355341;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 9px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #dce6dd;
+            border-radius: 9px;
+            background: #fbfdfb;
+            color: #26352b;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .form-group input:focus {
+            border-color: #38945f;
+            box-shadow: 0 0 0 3px rgba(56,148,95,0.10);
+        }
+
+        .info-box {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            background: #f0f7f1;
+            border: 1px solid #dcefe1;
+            padding: 15px;
+            border-radius: 9px;
+            margin: 25px 0;
+        }
+
+        .info-icon {
+            font-size: 19px;
+        }
+
+        .info-box p {
+            color: #496b53;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .submit-button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(120deg, #1d6845, #38945f);
+            color: white;
+            border: none;
+            border-radius: 9px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .submit-button:hover {
+            background: #164b35;
+            transform: translateY(-1px);
+        }
+
+        .flash-message {
+            padding: 13px 15px;
+            margin-bottom: 18px;
+            border-radius: 8px;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .flash-message.success {
+            background: #e5f5e9;
+            color: #21623b;
+            border: 1px solid #c5e7ce;
+        }
+
+        .flash-message.error,
+        .flash-message.danger {
+            background: #fff0ef;
+            color: #a5352d;
+            border: 1px solid #f2ceca;
+        }
+
+        .flash-message.warning {
+            background: #fff7e5;
+            color: #8a641a;
+            border: 1px solid #f0dfb5;
+        }
+        .input-hint {
+            display: block;
+            margin-top: 6px;
+            color: #94a3b8;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .dashboard-footer {
+            text-align: center;
+            color: #99a49c;
+            font-size: 11px;
+            margin-top: 35px;
+            padding: 18px 0;
+            border-top: 1px solid #e5ebe5;
+        }
+
+        @media (max-width: 850px) {
+            .dashboard-layout {
+                flex-direction: column;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .main-content {
+                padding: 20px 15px;
+            }
+
+            .topbar h1 {
+                font-size: 19px;
+            }
+
+            .topbar {
+                align-items: flex-start;
+            }
+
+            .form-container {
+                padding: 22px 17px;
+            }
+
+            .role-label {
+                font-size: 10px;
+                padding: 8px 11px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard-layout">
+
+    {% include 'secretary_sidebar.html' %}
+
+    <main class="main-content">
+
+        <div class="topbar">
+    <div>
+        <h1>Generate Payment Statements</h1>
+    </div>
+
+    <div class="role-label">
+        ● Secretary Account
+    </div>
+</div>
+
+        <section class="form-container">
+
+            <div class="form-icon">📄</div>
+
+            <h3>Generate Payment Statements</h3>
+
+            <p class="form-description">
+                Generate statements for completed 1–15 or 16–month-end periods.
+            </p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+
+            <form method="POST"
+                  action="{{ url_for('generate_payment_statements') }}"
+                  id="statementForm">
+
+                <div class="form-group">
+
+                    <label for="period_start">Choose a date in the payment period</label>
+
+                    <input type="date"
+                           id="period_start"
+                           name="period_start"
+                           value="{{ default_period_start }}"
+                           max="{{ default_period_end }}"
+                           required>
+                    <span class="input-hint">
+                        Choose a date in a completed period. The dates will adjust to
+                        1–15 or 16–month-end automatically.
+                    </span>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="period_end">Period End Date (automatic)</label>
+
+                    <input type="date"
+                           id="period_end"
+                           name="period_end"
+                           value="{{ default_period_end }}"
+                           readonly
+                           required>
+
+                </div>
+
+                <div class="info-box">
+                    <span class="info-icon">ℹ️</span>
+
+                    <p>
+                        Statements are created as Drafts for farmers with
+                        accepted deliveries. Existing or overlapping legacy
+                        statements are never replaced.
+                    </p>
+                </div>
+
+                <button type="submit" class="submit-button">
+                    Generate Payment Statements →
+                </button>
+
+            </form>
+
+        </section>
+
+        <footer class="dashboard-footer">
+            © 2026 Village Milk Collection System
+            | Secretary Management Portal
+        </footer>
+
+    </main>
+
+</div>
+
+<script>
+    document.getElementById("statementForm").addEventListener("submit", function(event) {
+
+        const start = document.getElementById("period_start").value;
+        const end = document.getElementById("period_end").value;
+
+        if (!start || !end || end >= "{{ today_date }}") {
+            event.preventDefault();
+            alert("Choose a completed payment period.");
+        }
+
+    });
+
+    document.getElementById("period_start").addEventListener("change", function() {
+        if (!this.value) {
+            document.getElementById("period_end").value = "";
+            return;
+        }
+
+        const [year, month, day] = this.value.split("-").map(Number);
+        const startDay = day <= 15 ? 1 : 16;
+        const endDay = startDay === 1
+            ? 15
+            : new Date(year, month, 0).getDate();
+        const pad = value => String(value).padStart(2, "0");
+
+        this.value = `${year}-${pad(month)}-${pad(startDay)}`;
+        document.getElementById("period_end").value =
+            `${year}-${pad(month)}-${pad(endDay)}`;
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,466 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <title>Farmer Login | Village Milk Collection</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+            background: #edf4ee;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+        }
+
+        .login-wrapper {
+            width: 100%;
+            max-width: 1050px;
+            min-height: 620px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: white;
+            border-radius: 22px;
+            overflow: hidden;
+            box-shadow: 0 25px 70px rgba(20, 65, 35, 0.14);
+        }
+
+        /* LEFT IMAGE PANEL */
+
+        .image-panel {
+            position: relative;
+            min-height: 620px;
+            background:
+                linear-gradient(
+                    180deg,
+                    rgba(5, 42, 22, 0.25),
+                    rgba(5, 42, 22, 0.88)
+                ),
+                url("{{ url_for('static', filename='cow_farmer.jpg') }}");
+
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 55px;
+            color: white;
+        }
+
+        .image-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .image-label {
+            color: #bce9c5;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin-bottom: 17px;
+        }
+
+        .image-content h2 {
+            font-size: 34px;
+            line-height: 1.35;
+            margin-bottom: 17px;
+        }
+
+        /* RIGHT LOGIN PANEL */
+
+        .login-form-panel {
+            padding: 65px 55px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: white;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 55px;
+        }
+
+        .brand-icon {
+            width: 45px;
+            height: 45px;
+            border-radius: 12px;
+            background: #e7f4e9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 25px;
+        }
+
+        .brand-name {
+            color: #17452a;
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .brand-subtitle {
+            color: #89978c;
+            font-size: 10px;
+            margin-top: 4px;
+        }
+
+        .form-heading {
+            margin-bottom: 32px;
+        }
+
+        .form-heading span {
+            display: inline-block;
+            color: #218348;
+            background: #e9f6ec;
+            padding: 8px 13px;
+            border-radius: 30px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            margin-bottom: 18px;
+        }
+
+        .form-heading h1 {
+            color: #17452a;
+            font-size: 32px;
+            margin-bottom: 12px;
+        }
+
+        .form-heading p {
+            color: #829087;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .login-form-panel form {
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            box-shadow: none;
+            border: none;
+        }
+
+        .login-form-panel label {
+            display: block;
+            color: #34483a;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 9px;
+        }
+
+        .input-wrapper {
+            margin-bottom: 23px;
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            padding: 15px;
+            border: 1px solid #dce7dd;
+            border-radius: 9px;
+            background: #fbfdfb;
+            font-size: 13px;
+            color: #243b2b;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .input-wrapper input:focus {
+            border-color: #23834a;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(35, 131, 74, 0.10);
+        }
+
+        .show-password {
+            display: flex !important;
+            align-items: center;
+            gap: 9px;
+            margin: -7px 0 25px !important;
+            font-size: 12px !important;
+            font-weight: 500 !important;
+            color: #657568 !important;
+            cursor: pointer;
+        }
+
+        .forgot-password {
+            display: block;
+            margin: -4px 0 20px;
+            color: #218348;
+            font-size: 12px;
+            font-weight: 700;
+            text-align: right;
+            text-decoration: none;
+        }
+
+        .forgot-password:hover {
+            color: #17452a;
+            text-decoration: underline;
+        }
+
+        .show-password input {
+            width: 15px;
+            height: 15px;
+            margin: 0;
+            accent-color: #176b3a;
+        }
+
+        .login-submit {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #23834a, #14532d);
+            color: white;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+
+        .login-submit:hover {
+            background: #103e25;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 18px rgba(20, 83, 45, 0.2);
+        }
+
+        .login-error {
+            background: #fff0ed;
+            color: #b42318;
+            border: 1px solid #ffd5ce;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            margin-bottom: 18px;
+        }
+
+        .username-warning {
+            display: block;
+            margin-top: 8px;
+            color: #b42318;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .back-home {
+            display: block;
+            text-align: center;
+            margin-top: 27px;
+            color: #23834a;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .back-home:hover {
+            color: #104c29;
+            text-decoration: underline;
+        }
+
+        .login-footer {
+            margin-top: 28px;
+            padding-top: 18px;
+            border-top: 1px solid #edf1ed;
+            text-align: center;
+            color: #9aa69d;
+            font-size: 10px;
+        }
+
+        /* RESPONSIVE DESIGN */
+
+        @media(max-width: 800px) {
+            body {
+                padding: 18px;
+            }
+
+            .login-wrapper {
+                max-width: 480px;
+                grid-template-columns: 1fr;
+            }
+
+            .image-panel {
+                min-height: 360px;
+                padding: 35px;
+                order: 1;
+            }
+
+            .login-form-panel {
+                padding: 40px 30px;
+                order: 2;
+            }
+
+            .brand {
+                margin-bottom: 38px;
+            }
+
+            .image-content h2 {
+                font-size: 27px;
+            }
+        }
+
+        @media(max-width: 400px) {
+            .login-form-panel {
+                padding: 32px 22px;
+            }
+
+            .form-heading h1 {
+                font-size: 27px;
+            }
+
+            .image-panel {
+                padding: 28px 22px;
+            }
+        }
+    </style>
+</head>
+
+<body class="login-farmer">
+{% include 'authenticated_navigation.html' %}
+
+    <div class="login-wrapper">
+
+        <!-- LEFT IMAGE PANEL -->
+
+        <section class="image-panel">
+
+            <div class="image-content">
+
+                <div class="image-label">
+                    👨‍🌾 FARMER
+                </div>
+
+                <h2>Farmer Login</h2>
+
+            </div>
+
+        </section>
+
+        <!-- RIGHT LOGIN FORM -->
+
+        <section class="login-form-panel">
+
+            <div class="brand">
+                <div class="brand-icon">🐄</div>
+
+                <div>
+                    <div class="brand-name">Village Milk Collection</div>
+                    <div class="brand-subtitle">DAIRY MANAGEMENT SYSTEM</div>
+                </div>
+            </div>
+
+            <div class="form-heading">
+
+                <span>FARMER ACCOUNT</span>
+
+                <h1>Welcome Back!</h1>
+
+            </div>
+
+            {% with messages = get_flashed_messages() %}
+                {% for message in messages %}
+                    <div class="login-error">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+
+            <form method="POST">
+
+                <label for="username">Farmer Username</label>
+
+                <div class="input-wrapper">
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        placeholder="Enter your username"
+                        pattern="^[a-z][a-z0-9_]*$"
+                        title="Invalid username! Use lowercase letters, numbers, and underscores only, beginning with a lowercase letter."
+                        autocapitalize="none"
+                        spellcheck="false"
+                        aria-describedby="username-validation-message"
+                        data-username-validation
+                        required
+                        autocomplete="username"
+                    >
+                    <span id="username-validation-message"
+                          class="username-warning"
+                          aria-live="polite"></span>
+                </div>
+
+                <label for="password">Password</label>
+
+                <div class="input-wrapper">
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Enter your password"
+                        required
+                        autocomplete="current-password"
+                    >
+                </div>
+
+                <label class="show-password">
+                    <input
+                        type="checkbox"
+                        onclick="togglePassword()"
+                    >
+                    Show Password
+                </label>
+
+                <a href="{{ url_for('farmer_forgot_password') }}"
+                   class="forgot-password">
+                    Forgot password?
+                </a>
+
+                <button type="submit" class="login-submit">
+                    Sign In to Farmer Portal →
+                </button>
+
+            </form>
+
+            <a href="{{ url_for('home') }}" class="back-home">
+                ← Back to Home Page
+            </a>
+
+            <div class="login-footer">
+                Village Milk Collection System
+            </div>
+
+        </section>
+
+    </div>
+
+    <script>
+        function togglePassword() {
+            const password = document.getElementById("password");
+
+            password.type =
+                password.type === "password"
+                ? "text"
+                : "password";
+        }
+    </script>
+    <script src="{{ url_for('static', filename='username-validation.js') }}"
+            defer></script>
+
+</body>
+</html>

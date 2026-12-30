@@ -1,0 +1,688 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Review Payment Statements | Village Milk</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f4f7f2;
+            color: #26352b;
+        }
+
+        .dashboard-layout { display: flex; min-height: 100vh; }
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            padding: 30px 38px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .topbar h1 {
+            font-size: 24px;
+            color: #214c35;
+            font-weight: 800;
+        }
+
+        .role-label {
+            background: #e1f0e5;
+            color: #246341;
+            padding: 10px 16px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        /* FLASH POPUP */
+
+        .flash-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 2000;
+            width: min(390px, calc(100% - 40px));
+        }
+
+        .message {
+            padding: 15px 18px;
+            margin-bottom: 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.5;
+            box-shadow: 0 5px 20px rgba(0,0,0,.12);
+            animation: slideIn .3s ease;
+        }
+
+        .message.success {
+            background: #e5f5e9;
+            color: #23643b;
+            border: 1px solid #c8e7d0;
+        }
+
+        .message.error, .message.danger {
+            background: #fff0ef;
+            color: #a5352d;
+            border: 1px solid #f2ceca;
+        }
+
+        .message.warning {
+            background: #fff7e5;
+            color: #8a641a;
+            border: 1px solid #f0dfb5;
+        }
+
+        .message.info {
+            background: #eaf3ff;
+            color: #285b91;
+            border: 1px solid #cbdff6;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .content-card, .table-container {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            border: 1px solid #e6ece5;
+            box-shadow: 0 4px 15px rgba(30,70,45,.05);
+            margin-bottom: 25px;
+        }
+
+        .section-heading {
+            color: #174c35;
+            font-size: 18px;
+            font-weight: 800;
+            margin-bottom: 20px;
+        }
+
+        .dairy-search {
+            width: 100%;
+            padding: 13px 15px;
+            border: 1px solid #dce6dd;
+            border-radius: 9px;
+            background: #fbfdfb;
+            font-family: inherit;
+            font-size: 13px;
+            outline: none;
+            margin-bottom: 18px;
+        }
+
+        .dairy-search:focus {
+            border-color: #38945f;
+            box-shadow: 0 0 0 3px rgba(56,148,95,.10);
+        }
+
+        .dairy-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .dairy-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            border: 1px solid #dce6dd;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .dairy-option:hover {
+            background: #f3f8f3;
+            border-color: #38945f;
+        }
+
+        .dairy-option:has(input:checked) {
+            background: #eaf5ed;
+            border-color: #38945f;
+        }
+
+        .dairy-option input {
+            width: 17px;
+            height: 17px;
+            accent-color: #25834e;
+        }
+
+        .dairy-details strong {
+            display: block;
+            color: #294b35;
+            font-size: 13px;
+            margin-bottom: 5px;
+        }
+
+        .dairy-details small {
+            color: #849087;
+            font-size: 11px;
+        }
+
+        .hidden-dairy { display: none; }
+
+        .view-more-container {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .view-more-btn {
+            background: #e8f4eb;
+            color: #17643a;
+            border: 1px solid #c9e3d0;
+            padding: 10px 22px;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .view-statements-btn, .bulk-finalize-btn {
+            background: #25834e;
+            color: white;
+            padding: 13px 22px;
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .view-statements-btn:hover, .bulk-finalize-btn:hover:not(:disabled) {
+            background: #17643a;
+        }
+
+        .empty-dairies {
+            padding: 25px;
+            text-align: center;
+            color: #829087;
+            background: #f8faf8;
+            border-radius: 9px;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .table-heading {
+            color: #174c35;
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .table-count {
+            background: #e8f4eb;
+            color: #286044;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .table-wrapper { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1100px;
+        }
+
+        th {
+            background: #174c35;
+            color: white;
+            padding: 15px 12px;
+            text-align: center;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 15px 12px;
+            text-align: center;
+            border-bottom: 1px solid #edf0ec;
+            font-size: 12px;
+            color: #46564b;
+            white-space: nowrap;
+        }
+
+        tbody tr:hover { background: #f7faf6; }
+
+        .statement-id, .amount { font-weight: 700; color: #286044; }
+        .net-payable { font-weight: 800; color: #174c35; }
+
+        .select-checkbox {
+            width: 17px;
+            height: 17px;
+            accent-color: #25834e;
+            cursor: pointer;
+        }
+
+        .select-all-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            cursor: pointer;
+        }
+
+        .bulk-action-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            background: #f3f8f4;
+            border: 1px solid #dfebe1;
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .selection-info {
+            color: #53665a;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .selection-info strong { color: #17643a; }
+
+        .period-status {
+            display: block;
+            margin-top: 4px;
+            color: #9a6700;
+            font-size: 11px;
+        }
+
+        .statement-checkbox:disabled {
+            cursor: not-allowed;
+        }
+
+        .bulk-finalize-btn:disabled {
+            background: #aab9ae;
+            cursor: not-allowed;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 55px 20px;
+        }
+
+        .empty-icon { font-size: 42px; margin-bottom: 15px; }
+
+        .empty-message h3 {
+            color: #174c35;
+            font-size: 19px;
+            margin-bottom: 10px;
+        }
+
+        .empty-message p {
+            color: #7a887e;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .dashboard-footer {
+            text-align: center;
+            color: #99a49c;
+            font-size: 11px;
+            margin-top: 35px;
+            padding: 18px 0;
+            border-top: 1px solid #e5ebe5;
+        }
+
+        @media (max-width: 850px) {
+            .dashboard-layout { flex-direction: column; }
+            .main-content { padding: 25px; }
+        }
+
+        @media (max-width: 650px) {
+            .main-content { padding: 20px 15px; }
+            .topbar h1 { font-size: 19px; }
+            .topbar { align-items: flex-start; }
+            .content-card, .table-container { padding: 17px; }
+            .bulk-action-bar {
+                align-items: stretch;
+                flex-direction: column;
+            }
+            .bulk-finalize-btn { width: 100%; }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard-layout">
+
+    {% include 'secretary_sidebar.html' %}
+
+    <main class="main-content">
+
+        <div class="topbar">
+            <h1>Review Payment Statements</h1>
+            <div class="role-label">● Secretary Account</div>
+        </div>
+
+        <!-- FLASH POPUP MESSAGES -->
+        <div class="flash-container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="message {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+        </div>
+
+        <!-- DAIRY SELECTION -->
+        <section class="content-card">
+
+            <h3 class="section-heading">Search and Select Dairy</h3>
+
+            <input type="text"
+                   id="dairySearch"
+                   class="dairy-search"
+                   placeholder="Search dairy name or code..."
+                   autocomplete="off">
+
+            <form method="POST" action="{{ url_for('review_payment_statements') }}">
+
+                <input type="hidden" name="action" value="view_farmers">
+
+                {% if dairies %}
+
+                    <div class="dairy-list" id="dairyList">
+
+                        {% for dairy in dairies %}
+                            <label class="dairy-option {% if loop.index > 2 %}hidden-dairy{% endif %}"
+                                   data-search="{{ (dairy.dairy_name ~ ' ' ~ dairy.dairy_code)|lower }}">
+
+                                <input type="radio"
+                                       name="dairy_id"
+                                       value="{{ dairy.dairy_id }}"
+                                       {% if selected_dairy_id == dairy.dairy_id %}checked{% endif %}
+                                       required>
+
+                                <span class="dairy-details">
+                                    <strong>{{ dairy.dairy_name }}</strong>
+                                    <small>Dairy Code: {{ dairy.dairy_code }}</small>
+                                </span>
+                            </label>
+                        {% endfor %}
+
+                    </div>
+
+                    {% if dairies|length > 2 %}
+                        <div class="view-more-container">
+                            <button type="button"
+                                    class="view-more-btn"
+                                    id="viewMoreBtn">
+                                View More
+                            </button>
+                        </div>
+                    {% endif %}
+
+                    <button type="submit" class="view-statements-btn">
+                        View Statements →
+                    </button>
+
+                {% else %}
+                    <div class="empty-dairies">No dairies are available.</div>
+                {% endif %}
+
+            </form>
+        </section>
+
+        <!-- FARMER STATEMENTS -->
+        {% if selected_dairy %}
+
+            <section class="table-container">
+
+                <div class="table-header">
+                    <h3 class="table-heading">
+                        Farmers - {{ selected_dairy.dairy_name }}
+                    </h3>
+
+                    <span class="table-count">
+                        {{ draft_statements|length }} Draft Statements
+                    </span>
+                </div>
+
+                {% if draft_statements %}
+
+                    <form method="POST"
+                          action="{{ url_for('review_payment_statements') }}"
+                          id="bulkFinalizeForm">
+
+                        <input type="hidden"
+                               name="bulk_action"
+                               value="finalize_selected">
+
+                        <input type="hidden"
+                               name="dairy_id"
+                               value="{{ selected_dairy.dairy_id }}">
+
+                        <div class="bulk-action-bar">
+
+                            <div class="selection-info">
+                                <strong id="selectedCount">0</strong>
+                                statement(s) selected
+                            </div>
+
+                            <button type="submit"
+                                    class="bulk-finalize-btn"
+                                    id="bulkFinalizeButton"
+                                    disabled>
+                                Finalize Selected Statements →
+                            </button>
+
+                        </div>
+
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>
+                                            <label class="select-all-label">
+                                                <input type="checkbox"
+                                                       class="select-checkbox"
+                                                       id="selectAll">
+                                                All
+                                            </label>
+                                        </th>
+                                        <th>Statement ID</th>
+                                        <th>Farmer</th>
+                                        <th>Village</th>
+                                        <th>Payment Period</th>
+                                        <th>Total Litres</th>
+                                        <th>Total Amount</th>
+                                        <th>Advances</th>
+                                        <th>Net Payable</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    {% for item in draft_statements %}
+                                        <tr>
+                                            <td>
+                                                <input type="checkbox"
+                                                       class="select-checkbox statement-checkbox"
+                                                       name="statement_ids"
+                                                       value="{{ item.statement_id }}"
+                                                       {% if not item.can_finalize %}disabled{% endif %}>
+                                            </td>
+                                            <td class="statement-id">STMT-{{ item.statement_id }}</td>
+                                            <td>{{ item.farmer_name }}</td>
+                                            <td>{{ item.village }}</td>
+                                            <td>
+                                                {{ item.period_start }} to {{ item.period_end }}
+                                                {% if not item.can_finalize %}
+                                                    <small class="period-status">Available after period end</small>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ item.total_litres }}</td>
+                                            <td class="amount">₹{{ item.total_amount }}</td>
+                                            <td>₹{{ item.advance_total }}</td>
+                                            <td class="net-payable">₹{{ item.net_payable }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </form>
+
+                {% else %}
+
+                    <div class="empty-message">
+                        <div class="empty-icon">📄</div>
+                        <h3>No Draft Statements Found</h3>
+                        <p>This dairy currently has no pending Draft payment statements.</p>
+                    </div>
+
+                {% endif %}
+
+            </section>
+
+        {% endif %}
+
+        <footer class="dashboard-footer">
+            © 2026 Village Milk Collection System | Secretary Management Portal
+        </footer>
+
+    </main>
+</div>
+
+<script>
+    // FLASH MESSAGE AUTO-DISMISS
+    document.querySelectorAll(".message.success").forEach(message => {
+        setTimeout(() => {
+            message.style.transition = "opacity .5s ease, transform .5s ease";
+            message.style.opacity = "0";
+            message.style.transform = "translateY(-10px)";
+
+            setTimeout(() => message.remove(), 500);
+        }, 5000);
+    });
+
+    // DAIRY SEARCH AND VIEW MORE
+    const dairySearch = document.getElementById("dairySearch");
+    const dairyOptions = document.querySelectorAll(".dairy-option");
+    const viewMoreBtn = document.getElementById("viewMoreBtn");
+
+    let dairiesExpanded = false;
+
+    function filterDairies() {
+        const search = dairySearch.value.toLowerCase().trim();
+
+        dairyOptions.forEach(option => {
+            const matches = option.dataset.search.includes(search);
+            const initiallyHidden = option.classList.contains("hidden-dairy");
+
+            option.style.display =
+                matches && (!initiallyHidden || dairiesExpanded || search !== "")
+                    ? "flex"
+                    : "none";
+        });
+    }
+
+    if (dairySearch) {
+        dairySearch.addEventListener("input", filterDairies);
+    }
+
+    if (viewMoreBtn) {
+        viewMoreBtn.addEventListener("click", function() {
+            dairiesExpanded = !dairiesExpanded;
+            this.textContent = dairiesExpanded ? "View Less" : "View More";
+            filterDairies();
+        });
+    }
+
+    // STATEMENT SELECTION
+    const selectAll = document.getElementById("selectAll");
+    const checkboxes = document.querySelectorAll(
+        ".statement-checkbox:not(:disabled)"
+    );
+    const selectedCount = document.getElementById("selectedCount");
+    const finalizeButton = document.getElementById("bulkFinalizeButton");
+
+    function updateSelection() {
+        const checked = document.querySelectorAll(
+            ".statement-checkbox:checked"
+        ).length;
+
+        if (selectedCount) {
+            selectedCount.textContent = checked;
+        }
+
+        if (finalizeButton) {
+            finalizeButton.disabled = checked === 0;
+        }
+
+        if (selectAll) {
+            selectAll.checked =
+                checkboxes.length > 0 && checked === checkboxes.length;
+
+            selectAll.indeterminate =
+                checked > 0 && checked < checkboxes.length;
+        }
+    }
+
+    if (selectAll) {
+        selectAll.addEventListener("change", function() {
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = this.checked;
+            });
+            updateSelection();
+        });
+    }
+
+    checkboxes.forEach(checkbox => {
+        checkbox.addEventListener("change", updateSelection);
+    });
+
+    updateSelection();
+
+    // Prevent accidental empty submission
+    const bulkForm = document.getElementById("bulkFinalizeForm");
+
+    if (bulkForm) {
+        bulkForm.addEventListener("submit", function(event) {
+            const checked = document.querySelectorAll(
+                ".statement-checkbox:checked"
+            ).length;
+
+            if (checked === 0) {
+                event.preventDefault();
+                alert("Please select at least one statement.");
+            }
+        });
+    }
+</script>
+
+</body>
+</html>

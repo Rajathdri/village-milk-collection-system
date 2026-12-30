@@ -1,0 +1,395 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <title>Login | Village Milk Collection System</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            background: #f5f8f5;
+        }
+
+        .page-container {
+            display: flex;
+            min-height: 100vh;
+            width: 100%;
+        }
+
+        /* LEFT LOGIN SECTION */
+
+        .login-section {
+            width: 48%;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 55px 8%;
+            background: #ffffff;
+        }
+
+        .login-content {
+            width: 100%;
+            max-width: 420px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 65px;
+        }
+
+        .brand-icon {
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #e8f4eb;
+            border-radius: 13px;
+            font-size: 26px;
+        }
+
+        .brand-name {
+            color: #10452e;
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .brand-subtitle {
+            color: #849188;
+            font-size: 10px;
+            margin-top: 4px;
+        }
+
+        .welcome-text {
+            color: #849188;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            color: #163c29;
+            font-size: 35px;
+            font-weight: 800;
+            letter-spacing: -1.2px;
+            margin-bottom: 12px;
+        }
+
+        .form-group {
+            margin-bottom: 23px;
+        }
+
+        label {
+            display: block;
+            color: #34483c;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 17px;
+            color: #809187;
+        }
+
+        input {
+            width: 100%;
+            height: 53px;
+            padding: 0 16px 0 47px;
+            border: 1px solid #dce6df;
+            border-radius: 10px;
+            background: #fbfdfb;
+            color: #263d30;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+            transition: 0.25s;
+        }
+
+        input:focus {
+            border-color: #26804d;
+            background: #ffffff;
+            box-shadow: 0 0 0 4px rgba(38, 128, 77, 0.09);
+        }
+
+        input::placeholder {
+            color: #a3afa7;
+        }
+
+        .flash-message {
+            padding: 13px 15px;
+            margin-bottom: 22px;
+            border-radius: 9px;
+            background: #fff0f0;
+            border: 1px solid #f2cccc;
+            color: #bd3838;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .login-button {
+            width: 100%;
+            height: 54px;
+            margin-top: 8px;
+            border: none;
+            border-radius: 10px;
+            background: #176b40;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 7px 17px rgba(23, 107, 64, 0.18);
+            transition: 0.25s;
+        }
+
+        .login-button:hover {
+            background: #10452e;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 22px rgba(23, 107, 64, 0.23);
+        }
+
+        .footer {
+            margin-top: 55px;
+            color: #a0aaa3;
+            font-size: 11px;
+        }
+
+        /* RIGHT IMAGE SECTION */
+
+        .image-section {
+            width: 52%;
+            min-height: 100vh;
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            padding: 65px;
+            overflow: hidden;
+
+            background:
+                linear-gradient(
+                    180deg,
+                    rgba(5, 35, 20, 0.08) 15%,
+                    rgba(5, 35, 20, 0.82) 100%
+                ),
+                url("{{ url_for('static', filename='dairy-farm.jpg') }}");
+
+            background-size: cover;
+            background-position: center;
+        }
+
+        .image-content {
+            position: relative;
+            z-index: 1;
+            max-width: 510px;
+            color: #ffffff;
+        }
+
+        .image-tag {
+            display: inline-block;
+            padding: 9px 15px;
+            margin-bottom: 22px;
+            border: 1px solid rgba(255,255,255,0.35);
+            border-radius: 30px;
+            background: rgba(255,255,255,0.12);
+            backdrop-filter: blur(8px);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .image-content h2 {
+            font-size: 42px;
+            font-weight: 800;
+            line-height: 1.2;
+            letter-spacing: -1px;
+            margin-bottom: 17px;
+        }
+
+        /* RESPONSIVE DESIGN */
+
+        @media (max-width: 900px) {
+            .login-section {
+                width: 55%;
+                padding: 40px 6%;
+            }
+
+            .image-section {
+                width: 45%;
+                padding: 35px;
+            }
+
+            .image-content h2 {
+                font-size: 32px;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .page-container {
+                flex-direction: column;
+            }
+
+            .login-section {
+                width: 100%;
+                min-height: 100vh;
+                padding: 35px 25px;
+            }
+
+            .login-content {
+                max-width: 430px;
+            }
+
+            .brand {
+                margin-bottom: 55px;
+            }
+
+            h1 {
+                font-size: 30px;
+            }
+
+            .image-section {
+                display: none;
+            }
+
+            .footer {
+                margin-top: 40px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+{% include 'authenticated_navigation.html' %}
+
+<div class="page-container">
+
+    <!-- LEFT SIDE: LOGIN FORM -->
+
+    <section class="login-section">
+
+        <div class="login-content">
+
+            <div class="brand">
+                <div class="brand-icon">🐄</div>
+
+                <div>
+                    <div class="brand-name">
+                        Village Milk Collection
+                    </div>
+
+                    <div class="brand-subtitle">
+                        COLLECTION & PAYMENT MANAGEMENT
+                    </div>
+                </div>
+            </div>
+
+            <p class="welcome-text">WELCOME BACK</p>
+
+            <h1>Sign in to your account</h1>
+
+            {% with messages = get_flashed_messages() %}
+                {% for message in messages %}
+                    <div class="flash-message">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+
+            <form method="POST" action="/login">
+
+                <div class="form-group">
+                    <label for="username">Username</label>
+
+                    <div class="input-wrapper">
+                        <span class="input-icon">👤</span>
+
+                        <input
+                            type="text"
+                            id="username"
+                            name="username"
+                            placeholder="Enter your username"
+                            pattern="\p{L}+"
+                            title="Use letters only; numbers are not allowed."
+                            oninput="this.value = this.value.replace(/[^\p{L}]/gu, '')"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+
+                    <div class="input-wrapper">
+                        <span class="input-icon">🔒</span>
+
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Enter your password"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <button type="submit" class="login-button">
+                    Sign In →
+                </button>
+
+            </form>
+
+            <div class="footer">
+                © 2026 Village Milk Collection System.
+                All rights reserved.
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- RIGHT SIDE: DAIRY FARM IMAGE -->
+
+    <section class="image-section">
+
+        <div class="image-content">
+
+            <div class="image-tag">
+                🌿 Village Milk
+            </div>
+
+            <h2>Collection System</h2>
+
+        </div>
+
+    </section>
+
+</div>
+
+</body>
+</html>

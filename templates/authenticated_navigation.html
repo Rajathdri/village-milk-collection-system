@@ -1,0 +1,13 @@
+{% if not current_user.is_authenticated %}
+<script src="{{ url_for('static', filename='interactive-effects.js') }}" defer></script>
+{% endif %}
+
+{% if current_user.is_authenticated and request.endpoint not in ['operator_login', 'farmer_login', 'secretary_login'] %}
+    {% if current_user.role == 'operator' %}
+        {% include 'operator_sidebar.html' %}
+    {% elif current_user.role == 'secretary' %}
+        {% include 'secretary_sidebar.html' %}
+    {% elif current_user.role == 'farmer' %}
+        {% include 'farmer_sidebar.html' %}
+    {% endif %}
+{% endif %}

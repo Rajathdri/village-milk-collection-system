@@ -1,0 +1,969 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <title>Village Milk Collection | Smart Dairy System</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+          rel="stylesheet">
+
+    <style>
+        :root {
+            --dark-green: #06452b;
+            --deep-green: #073923;
+            --primary-green: #087b43;
+            --bright-green: #28a85c;
+            --light-green: #e8f6ec;
+            --mint: #f2faf4;
+            --white: #ffffff;
+            --text: #173e29;
+            --muted: #718477;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f7fbf8;
+            color: var(--text);
+            overflow-x: hidden;
+        }
+
+        a {
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* HEADER */
+
+        .home-header {
+            min-height: 86px;
+            padding: 14px 6%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 25px;
+            background: rgba(255,255,255,0.96);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 25px rgba(5,65,35,0.07);
+            backdrop-filter: blur(15px);
+        }
+
+        .home-brand {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            text-decoration: none;
+        }
+
+        .brand-icon {
+            width: 55px;
+            height: 55px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(145deg, #e5f7e9, #c9efd4);
+            border: 1px solid #d1ead8;
+            border-radius: 17px;
+            font-size: 31px;
+            box-shadow: 0 5px 15px rgba(26,120,63,0.10);
+        }
+
+        .home-brand h1 {
+            font-size: 19px;
+            font-weight: 900;
+            color: var(--dark-green);
+            letter-spacing: -0.6px;
+        }
+
+        .home-brand p {
+            color: #82958a;
+            font-size: 10px;
+            margin-top: 5px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 27px;
+        }
+
+        .header-right a {
+            color: #456451;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 700;
+            transition: 0.25s;
+        }
+
+        .header-right a:hover {
+            color: var(--bright-green);
+        }
+
+        .top-login {
+            background: linear-gradient(135deg, #087b43, #06472d);
+            color: white !important;
+            padding: 13px 24px;
+            border-radius: 30px;
+            box-shadow: 0 7px 18px rgba(8,123,67,0.19);
+        }
+
+        .top-login:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 22px rgba(8,123,67,0.28);
+        }
+
+        /* HERO */
+
+        .hero {
+            min-height: 620px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            padding: 75px 7%;
+            overflow: hidden;
+
+            background:
+                linear-gradient(
+                    90deg,
+                    rgba(247,255,249,0.98) 0%,
+                    rgba(239,251,242,0.94) 37%,
+                    rgba(224,246,229,0.48) 65%,
+                    rgba(4,74,39,0.08) 100%
+                ),
+                url("{{ url_for('static', filename='dairy-farm.jpg') }}");
+
+            background-size: cover;
+            background-position: center;
+        }
+
+        .hero::before {
+            content: "";
+            position: absolute;
+            width: 520px;
+            height: 520px;
+            right: -100px;
+            top: -150px;
+            border: 1px solid rgba(28,160,81,0.25);
+            border-radius: 50%;
+            box-shadow:
+                0 0 0 35px rgba(28,160,81,0.05),
+                0 0 0 75px rgba(28,160,81,0.035);
+            pointer-events: none;
+        }
+
+        .hero-content {
+            max-width: 690px;
+            position: relative;
+            z-index: 2;
+            animation: heroAppear 1s ease both;
+        }
+
+        @keyframes heroAppear {
+            from {
+                opacity: 0;
+                transform: translateY(25px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hero-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 10px 17px;
+            border: 1px solid #ccebd4;
+            border-radius: 30px;
+            background: rgba(255,255,255,0.75);
+            color: #167644;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.3px;
+            margin-bottom: 26px;
+            box-shadow: 0 5px 20px rgba(20,110,55,0.06);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #24b75e;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #24b75e;
+        }
+
+        .hero-content h2 {
+            color: var(--dark-green);
+            font-size: clamp(39px, 5.2vw, 66px);
+            line-height: 1.12;
+            font-weight: 900;
+            letter-spacing: -2.5px;
+            margin-bottom: 23px;
+        }
+
+        .hero-content h2 span {
+            color: #209b52;
+        }
+
+        .hero-highlights {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            margin-top: 29px;
+        }
+
+        .highlight-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: #24583a;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .highlight-icon {
+            width: 35px;
+            height: 35px;
+            display: grid;
+            place-items: center;
+            background: rgba(255,255,255,0.85);
+            border: 1px solid #cce8d3;
+            border-radius: 50%;
+            font-size: 17px;
+        }
+
+        .hero-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 34px;
+        }
+
+        .hero-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 16px 28px;
+            background: linear-gradient(135deg, #087c43, #06452b);
+            color: white;
+            text-decoration: none;
+            border-radius: 35px;
+            font-size: 14px;
+            font-weight: 800;
+            box-shadow: 0 9px 24px rgba(5,90,44,0.23);
+            transition: 0.3s;
+        }
+
+        .hero-button:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 28px rgba(5,90,44,0.30);
+        }
+
+        .secondary-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px 27px;
+            border: 1.5px solid #278b50;
+            color: #17653b;
+            text-decoration: none;
+            border-radius: 35px;
+            font-size: 14px;
+            font-weight: 800;
+            background: rgba(255,255,255,0.5);
+            transition: 0.3s;
+        }
+
+        .secondary-button:hover {
+            background: white;
+            transform: translateY(-3px);
+        }
+
+        /* LOGIN SECTION */
+
+        .login-section {
+            position: relative;
+            z-index: 3;
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 24px 25px 60px;
+        }
+
+        .login-heading {
+            text-align: center;
+            margin-bottom: 36px;
+        }
+
+        .login-heading h2 {
+            color: var(--dark-green);
+            font-size: 29px;
+            font-weight: 900;
+            letter-spacing: -0.8px;
+        }
+
+        .login-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 23px;
+        }
+
+        .role-card {
+            position: relative;
+            overflow: hidden;
+            background: white;
+            border: 1px solid #e2eee5;
+            border-radius: 23px;
+            padding: 31px 27px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 12px 35px rgba(12,71,38,0.08);
+            transition: 0.35s;
+        }
+
+        .role-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, #087b43, #62d48b);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: 0.35s;
+        }
+
+        .role-card:hover {
+            transform: translateY(-9px);
+            border-color: #b9dfc4;
+            box-shadow: 0 20px 42px rgba(12,71,38,0.13);
+        }
+
+        .role-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .role-top {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .role-icon {
+            width: 70px;
+            height: 70px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(145deg, #e8f8ed, #d5f0dd);
+            border: 1px solid #d4ecda;
+            border-radius: 21px;
+            font-size: 32px;
+            transition: 0.3s;
+        }
+
+        .role-card:hover .role-icon {
+            transform: rotate(-5deg) scale(1.06);
+        }
+
+        .role-card h3 {
+            color: var(--dark-green);
+            font-size: 21px;
+            font-weight: 800;
+            margin-bottom: 24px;
+        }
+
+        .role-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: auto;
+            width: 100%;
+            padding: 14px 16px;
+            background: linear-gradient(120deg, #087b43, #07532f);
+            color: white;
+            border-radius: 13px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 800;
+            transition: 0.3s;
+        }
+
+        .role-button:hover {
+            background: linear-gradient(120deg, #24a65a, #087b43);
+            box-shadow: 0 8px 18px rgba(8,123,67,0.2);
+        }
+
+        /* FEATURES */
+
+        .features-section {
+            padding: 65px 6%;
+            background: linear-gradient(180deg, #f0f9f2, #f8fcf9);
+        }
+
+        .section-heading {
+            text-align: center;
+            max-width: 650px;
+            margin: 0 auto 38px;
+        }
+
+        .section-heading h2 {
+            color: var(--dark-green);
+            font-size: 29px;
+            font-weight: 900;
+            margin-top: 12px;
+        }
+
+        .trust-strip {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        .trust-item {
+            background: rgba(255,255,255,0.8);
+            border: 1px solid #e1eee4;
+            border-radius: 17px;
+            padding: 23px 17px;
+            text-align: center;
+            transition: 0.3s;
+        }
+
+        .trust-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 25px rgba(12,71,38,0.07);
+            border-color: #b9dfc4;
+        }
+
+        .trust-icon {
+            width: 55px;
+            height: 55px;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 14px;
+            background: #e5f5e9;
+            border-radius: 17px;
+            font-size: 25px;
+        }
+
+        .trust-item h3 {
+            color: #174a2d;
+            font-size: 13px;
+            margin-bottom: 0;
+        }
+
+        /* BOTTOM BANNER */
+
+        .bottom-banner {
+            position: relative;
+            overflow: hidden;
+            margin: 65px 6%;
+            padding: 45px 25px;
+            text-align: center;
+            background: linear-gradient(120deg, #0b6840, #06452b);
+            border-radius: 23px;
+            box-shadow: 0 15px 35px rgba(6,69,43,0.15);
+        }
+
+        .bottom-banner::before,
+        .bottom-banner::after {
+            content: "";
+            position: absolute;
+            border: 1px solid rgba(255,255,255,0.13);
+            border-radius: 50%;
+            width: 250px;
+            height: 250px;
+        }
+
+        .bottom-banner::before {
+            left: -100px;
+            top: -160px;
+        }
+
+        .bottom-banner::after {
+            right: -90px;
+            bottom: -180px;
+        }
+
+        .bottom-banner h2 {
+            position: relative;
+            z-index: 1;
+            color: white;
+            font-size: 26px;
+            font-weight: 900;
+            margin-bottom: 0;
+        }
+
+        .banner-button {
+            position: relative;
+            z-index: 1;
+            display: inline-block;
+            margin-top: 18px;
+            padding: 13px 25px;
+            background: white;
+            color: #07532f;
+            text-decoration: none;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 800;
+            transition: 0.3s;
+        }
+
+        .banner-button:hover {
+            background: #e3f6e8;
+            transform: translateY(-3px);
+        }
+
+        /* FOOTER */
+
+        .home-footer {
+            padding: 38px 20px 20px;
+            background: linear-gradient(120deg, #073e29, #032d1c);
+            color: white;
+            text-align: center;
+        }
+
+        .footer-brand {
+            font-size: 18px;
+            font-weight: 900;
+            margin-bottom: 12px;
+        }
+
+        .footer-bottom {
+            max-width: 1000px;
+            margin: 24px auto 0;
+            padding-top: 18px;
+            border-top: 1px solid rgba(255,255,255,0.13);
+        }
+
+        .footer-bottom p {
+            color: #a9c8b4;
+            font-size: 11px;
+        }
+
+        /* RESPONSIVE */
+
+        @media(max-width: 950px) {
+            .header-right {
+                gap: 15px;
+            }
+
+            .header-right a {
+                font-size: 11px;
+            }
+
+            .hero {
+                min-height: 560px;
+            }
+
+            .login-grid {
+                gap: 15px;
+            }
+
+            .role-card {
+                padding: 25px 19px;
+            }
+
+            .trust-strip {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media(max-width: 700px) {
+            .home-header {
+                min-height: 75px;
+                padding: 12px 5%;
+            }
+
+            .home-brand h1 {
+                font-size: 14px;
+            }
+
+            .home-brand p {
+                font-size: 9px;
+                letter-spacing: 1px;
+            }
+
+            .brand-icon {
+                width: 45px;
+                height: 45px;
+                font-size: 25px;
+            }
+
+            .header-right {
+                display: none;
+            }
+
+            .top-login {
+                padding: 11px 16px;
+                font-size: 11px;
+            }
+
+            .hero {
+                min-height: 530px;
+                padding: 55px 6%;
+                background-position: 64% center;
+            }
+
+            .hero-content h2 {
+                font-size: clamp(36px, 8vw, 49px);
+                letter-spacing: -1.5px;
+            }
+
+            .hero-highlights {
+                gap: 12px;
+            }
+
+            .highlight-item {
+                font-size: 10px;
+            }
+
+            .highlight-icon {
+                width: 30px;
+                height: 30px;
+                font-size: 14px;
+            }
+
+            .login-section {
+                margin-top: 0;
+                padding-top: 24px;
+                padding-left: 18px;
+                padding-right: 18px;
+            }
+
+            .login-grid {
+                grid-template-columns: 1fr;
+                gap: 18px;
+            }
+
+            .login-heading h2 {
+                font-size: 24px;
+            }
+
+            .role-card {
+                padding: 27px 24px;
+            }
+
+            .features-section {
+                padding: 50px 5%;
+            }
+
+            .section-heading h2 {
+                font-size: 24px;
+            }
+
+            .trust-strip {
+                grid-template-columns: 1fr 1fr;
+                gap: 11px;
+            }
+
+            .trust-item {
+                padding: 20px 10px;
+            }
+
+            .bottom-banner {
+                margin: 45px 5%;
+                padding: 36px 18px;
+            }
+
+            .bottom-banner h2 {
+                font-size: 22px;
+            }
+        }
+
+        @media(max-width: 400px) {
+            .home-brand h1 {
+                font-size: 12px;
+            }
+
+            .brand-icon {
+                width: 39px;
+                height: 39px;
+                font-size: 22px;
+            }
+
+            .hero-content h2 {
+                font-size: 34px;
+            }
+
+            .hero-actions {
+                gap: 10px;
+            }
+
+            .hero-button,
+            .secondary-button {
+                padding: 13px 18px;
+                font-size: 12px;
+            }
+
+            .trust-strip {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media(prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- HEADER -->
+
+    <header class="home-header">
+
+        <a href="/" class="home-brand">
+            <div class="brand-icon">🐄</div>
+
+            <div>
+                <h1>Village Milk Collection</h1>
+                <p>Smart Dairy Management System</p>
+            </div>
+        </a>
+
+        <nav class="header-right">
+            <a href="/">Home</a>
+            <a href="#login-options">Login Portals</a>
+            <a href="#features">About</a>
+            <a href="#contact">Contact</a>
+            
+        </nav>
+
+    </header>
+
+
+    <!-- HERO SECTION -->
+
+    <section class="hero">
+
+        <div class="hero-content">
+
+            <div class="hero-label">
+                <span class="status-dot"></span>
+                SMART TECHNOLOGY FOR RURAL DAIRY
+            </div>
+
+            <h2>
+                Smart Dairy<br>
+                for a <span>Prosperous Village</span>
+            </h2>
+
+            <div class="hero-highlights">
+
+                <div class="highlight-item">
+                    <div class="highlight-icon">🥛</div>
+                    Milk Records
+                </div>
+
+                <div class="highlight-item">
+                    <div class="highlight-icon">💰</div>
+                    Payments
+                </div>
+
+                <div class="highlight-item">
+                    <div class="highlight-icon">📊</div>
+                    Reports
+                </div>
+
+            </div>
+
+            <div class="hero-actions">
+
+                <a href="#login-options" class="hero-button">
+                    Get Started <span>→</span>
+                </a>
+
+                <a href="#features" class="secondary-button">
+                    Learn More
+                </a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- LOGIN SECTION -->
+
+    <section class="login-section" id="login-options">
+
+        <div class="login-heading">
+
+            <h2>Choose Your Login Portal</h2>
+
+        </div>
+
+        <div class="login-grid">
+
+            <!-- OPERATOR -->
+
+            <div class="role-card">
+
+                <div class="role-top">
+                    <div class="role-icon">⚙️</div>
+                </div>
+
+                <h3>Operator Login</h3>
+
+                <a href="/operator-login" class="role-button">
+                    Login →
+                </a>
+
+            </div>
+
+
+            <!-- FARMER -->
+
+            <div class="role-card">
+
+                <div class="role-top">
+                    <div class="role-icon">👨‍🌾</div>
+                </div>
+
+                <h3>Farmer Login</h3>
+
+                <a href="/farmer-login" class="role-button">
+                    Login →
+                </a>
+
+            </div>
+
+
+            <!-- SECRETARY -->
+
+            <div class="role-card">
+
+                <div class="role-top">
+                    <div class="role-icon">🏛️</div>
+                </div>
+
+                <h3>Secretary Login</h3>
+
+                <a href="/secretary-login" class="role-button">
+                    Login →
+                </a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- FEATURES -->
+
+    <section class="features-section" id="features">
+
+        <div class="section-heading">
+
+            <h2>Smarter Dairy. Stronger Community.</h2>
+
+        </div>
+
+        <div class="trust-strip">
+
+            <div class="trust-item">
+
+                <div class="trust-icon">🛡️</div>
+
+                <h3>Secure Access</h3>
+
+            </div>
+
+            <div class="trust-item">
+
+                <div class="trust-icon">🤝</div>
+
+                <h3>Transparent Records</h3>
+
+            </div>
+
+            <div class="trust-item">
+
+                <div class="trust-icon">📈</div>
+
+                <h3>Smart Reports</h3>
+
+            </div>
+
+            <div class="trust-item">
+
+                <div class="trust-icon">🌱</div>
+
+                <h3>Farmer Support</h3>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- BOTTOM BANNER -->
+
+    <section class="bottom-banner" id="contact">
+
+        <h2>Building a Better Dairy Community</h2>
+
+        <a href="#login-options" class="banner-button">
+            Explore Your Portal →
+        </a>
+
+    </section>
+
+
+    <!-- FOOTER -->
+
+    <footer class="home-footer">
+
+        <div class="footer-brand">
+            🐄 Village Milk Collection & Payment System
+        </div>
+
+        <div class="footer-bottom">
+
+            <p>
+                © 2026 Village Milk Collection System.
+                All Rights Reserved.
+            </p>
+
+        </div>
+
+    </footer>
+
+    <script src="{{ url_for('static', filename='interactive-effects.js') }}" defer></script>
+</body>
+</html>

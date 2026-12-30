@@ -1,0 +1,825 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <title>Edit Profile | Village Milk Collection System</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f3f7f3;
+            color: #243b2d;
+            min-height: 100vh;
+        }
+
+        .topbar {
+            min-height: 75px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 5%;
+            box-shadow: 0 2px 12px rgba(20,60,35,0.05);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 45px;
+            height: 45px;
+            background: #e2f3e7;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            font-size: 24px;
+        }
+
+        .brand h2 {
+            color: #164b32;
+            font-size: 17px;
+        }
+
+        .brand p {
+            color: #829187;
+            font-size: 11px;
+            margin-top: 4px;
+        }
+
+        .topbar-label {
+            color: #648071;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .container {
+            width: 92%;
+            max-width: 950px;
+            margin: 35px auto;
+            text-align: left;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .page-heading span {
+            display: inline-block;
+            background: #dff1e3;
+            color: #247446;
+            padding: 8px 13px;
+            border-radius: 30px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+
+        .page-heading h1 {
+            color: #12452d;
+            font-size: 29px;
+            margin-bottom: 8px;
+        }
+
+        .page-heading p {
+            color: #819087;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .profile-card {
+            background: white;
+            border: 1px solid #e6eee7;
+            border-radius: 17px;
+            padding: 30px;
+            box-shadow: 0 6px 22px rgba(25,70,40,0.05);
+        }
+
+        .readonly-grid,
+        .editable-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0;
+        }
+
+        .field {
+            margin-bottom: 20px;
+            min-width: 0;
+            text-align: left;
+        }
+
+        .field label {
+            display: block;
+            color: #52685a;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 9px;
+        }
+
+        .field input,
+        .field select,
+        .field textarea {
+            width: 100%;
+            min-height: 47px;
+            border: 1px solid #dce8de;
+            border-radius: 9px;
+            padding: 12px 13px;
+            background: #fbfdfb;
+            color: #244333;
+            font-family: inherit;
+            font-size: 13px;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .field textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .field input:focus,
+        .field select:focus,
+        .field textarea:focus {
+            border-color: #23834a;
+            box-shadow: 0 0 0 3px rgba(35,131,74,0.10);
+        }
+
+        .field input[readonly],
+        .field input:disabled,
+        .field select:disabled,
+        .field textarea:disabled {
+            background: #edf4ef;
+            color: #718176;
+            cursor: not-allowed;
+            opacity: 1;
+        }
+
+        .field-hint,
+        .field-error {
+            display: block;
+            margin-top: 7px;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .field-hint {
+            color: #819087;
+        }
+
+        .field-error {
+            color: #b42318;
+            font-weight: 600;
+        }
+
+        .field-error:empty {
+            display: none;
+        }
+
+        .editable-grid:not(.editing) .field-hint,
+        .editable-grid:not(.editing) .field-error {
+            display: none;
+        }
+
+        .mobile-group {
+            display: grid;
+            grid-template-columns: 115px minmax(0, 1fr);
+            gap: 10px;
+        }
+
+        .form-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            min-height: 46px;
+            padding: 0 22px;
+            border-radius: 9px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-edit,
+        .btn-save {
+            background: #23834a;
+            border: none;
+            color: white;
+        }
+
+        .btn-edit:hover,
+        .btn-save:hover {
+            background: #145c35;
+            transform: translateY(-2px);
+        }
+
+        .btn-cancel,
+        .btn-back {
+            background: #edf4ef;
+            color: #24563a;
+            border: 1px solid #dce8de;
+        }
+
+        .btn-cancel:hover,
+        .btn-back:hover {
+            background: #dceee1;
+        }
+
+        .flash-messages {
+            margin-bottom: 20px;
+        }
+
+        .flash-message {
+            padding: 13px 16px;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        .flash-message.success {
+            background: #e5f5e9;
+            color: #176b3a;
+            border: 1px solid #c5e8cf;
+        }
+
+        .flash-message.error {
+            background: #fff0ef;
+            color: #b42318;
+            border: 1px solid #f5cfca;
+        }
+
+        .edit-note {
+            display: none;
+            color: #247446;
+            background: #eaf6ed;
+            border: 1px solid #d4ead9;
+            border-radius: 8px;
+            padding: 11px 13px;
+            font-size: 11px;
+            margin-bottom: 20px;
+        }
+
+        .footer {
+            text-align: center;
+            color: #8a998f;
+            font-size: 11px;
+            padding: 25px 10px;
+        }
+
+        @media(max-width: 650px) {
+            .profile-card {
+                padding: 21px;
+            }
+
+            .page-heading h1 {
+                font-size: 25px;
+            }
+
+            .topbar {
+                padding: 12px 4%;
+            }
+
+            .topbar-label {
+                display: none;
+            }
+
+            .container {
+                margin-top: 25px;
+            }
+        }
+
+        @media(max-width: 380px) {
+            .mobile-group {
+                grid-template-columns: 100px minmax(0, 1fr);
+            }
+
+            .form-actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+{% include 'authenticated_navigation.html' %}
+
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-icon">🐄</div>
+        <div>
+            <h2>Village Milk</h2>
+            <p>Collection System</p>
+        </div>
+    </div>
+
+    <div class="topbar-label">
+        🌿 Farmer Portal
+    </div>
+</header>
+
+
+<main class="container">
+
+    <div class="page-heading">
+        <span>FARMER ACCOUNT</span>
+        <h1>Edit Profile</h1>
+        <p>
+            Update your personal information. Farmer ID and dairy assignment are read-only.
+        </p>
+    </div>
+
+
+    <!-- FLASH MESSAGES -->
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+
+    <div class="profile-card">
+
+        <form method="POST"
+              action="{{ url_for('edit_farmer_profile') }}"
+              id="profileForm">
+
+            <div class="readonly-grid">
+
+                <div class="field">
+                    <label>Farmer ID</label>
+                    <input type="text"
+                           value="{{ farmer.dairy_farmer_no }}"
+                           readonly>
+                </div>
+
+                <div class="field">
+                    <label>Dairy Name</label>
+                    <input type="text"
+                           value="{{ farmer.dairy_name or 'Not Assigned' }}"
+                           readonly>
+                </div>
+
+            </div>
+
+            <div class="edit-note" id="editNote">
+                ✏️ You are now editing your personal information.
+            </div>
+
+            <div class="editable-grid{% if edit_mode %} editing{% endif %}"
+                 id="editableFields">
+
+                <div class="field">
+                    <label for="name">Farmer Name</label>
+
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        value="{{ form_values.name }}"
+                        data-original-value="{{ original_values.name }}"
+                        placeholder="Enter your full name"
+                        pattern="[A-Za-z ]+"
+                        maxlength="100"
+                        aria-describedby="nameHint nameError"
+                        required>
+                    <span class="field-hint" id="nameHint">Use English letters and spaces only.</span>
+                    <span class="field-error" id="nameError" aria-live="polite">{{ errors.get("name", "") }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="username">Farmer Username</label>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        value="{{ form_values.username }}"
+                        data-original-value="{{ original_values.username }}"
+                        maxlength="50"
+                        pattern="[a-z][a-z0-9_]*"
+                        aria-describedby="usernameHint usernameError"
+                        autocomplete="username"
+                        autocapitalize="none"
+                        spellcheck="false"
+                        required>
+                    <span class="field-hint" id="usernameHint">Use lowercase letters, numbers and underscores only; start with a lowercase letter.</span>
+                    <span class="field-error" id="usernameError" aria-live="polite">{{ errors.get("username", "") }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="mobile">Mobile Number</label>
+
+                    <div class="mobile-group">
+
+                        <select
+                            name="country_code"
+                            id="country_code"
+                            data-original-value="{{ original_values.country_code }}"
+                            aria-describedby="phoneHint phoneError"
+                            required>
+
+                            <option value="" disabled
+                                {% if form_values.country_code not in country_codes %}selected{% endif %}>
+                                Select country code
+                            </option>
+
+                            <option value="+91"
+                                {% if form_values.country_code == '+91' %}selected{% endif %}>
+                                +91 (India)
+                            </option>
+
+                            <option value="+1"
+                                {% if form_values.country_code == '+1' %}selected{% endif %}>
+                                +1 (USA)
+                            </option>
+
+                            <option value="+44"
+                                {% if form_values.country_code == '+44' %}selected{% endif %}>
+                                +44 (UK)
+                            </option>
+
+                            <option value="+61"
+                                {% if form_values.country_code == '+61' %}selected{% endif %}>
+                                +61 (Australia)
+                            </option>
+
+                            <option value="+971"
+                                {% if form_values.country_code == '+971' %}selected{% endif %}>
+                                +971 (UAE)
+                            </option>
+
+                        </select>
+
+                        <input
+                            type="tel"
+                            name="mobile"
+                            id="mobile"
+                            value="{{ form_values.mobile }}"
+                            data-original-value="{{ original_values.mobile }}"
+                            placeholder="Mobile number"
+                            inputmode="numeric"
+                            autocomplete="tel-national"
+                            aria-describedby="phoneHint phoneError"
+                            required>
+
+                    </div>
+                    <span class="field-hint" id="phoneHint">Enter the required number of digits for the selected country code.</span>
+                    <span class="field-error" id="phoneError" aria-live="polite">{{ errors.get("phone", "") }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="email">Email Address</label>
+
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        value="{{ form_values.email }}"
+                        data-original-value="{{ original_values.email }}"
+                        placeholder="Enter your email address"
+                        aria-describedby="emailHint emailError"
+                        required>
+                    <span class="field-hint" id="emailHint">Enter a valid email address.</span>
+                    <span class="field-error" id="emailError" aria-live="polite">{{ errors.get("email", "") }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="address">Address</label>
+
+                    <textarea
+                        id="address"
+                        name="address"
+                        data-original-value="{{ original_values.address }}"
+                        maxlength="255"
+                        placeholder="Enter your address"
+                        aria-describedby="addressHint addressError"
+                        required>{{ form_values.address }}</textarea>
+                    <span class="field-hint" id="addressHint">Use letters, numbers, spaces and common punctuation. Maximum 255 characters.</span>
+                    <span class="field-error" id="addressError" aria-live="polite">{{ errors.get("address", "") }}</span>
+                </div>
+
+            </div>
+
+
+            <!-- ACTION BUTTONS -->
+
+            <div class="form-actions">
+
+                <button type="button"
+                        class="btn btn-edit"
+                        id="editButton">
+                    ✏️ Edit Profile
+                </button>
+
+                <button type="submit"
+                        class="btn btn-save"
+                        id="saveButton"
+                        style="display:none;">
+                    Save Changes
+                </button>
+
+                <button type="button"
+                        class="btn btn-cancel"
+                        id="cancelButton"
+                        style="display:none;">
+                    Cancel
+                </button>
+
+
+            </div>
+
+        </form>
+
+    </div>
+
+
+    <footer class="footer">
+        🥛 Village Milk Collection System
+        <br><br>
+        Building a Better Tomorrow Together
+    </footer>
+
+</main>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const form = document.getElementById("profileForm");
+
+    const editButton = document.getElementById("editButton");
+    const saveButton = document.getElementById("saveButton");
+    const cancelButton = document.getElementById("cancelButton");
+
+    const editableFields = document.getElementById("editableFields");
+    const editNote = document.getElementById("editNote");
+
+    const mobileInput = document.getElementById("mobile");
+    const countryCode = document.getElementById("country_code");
+    const nameInput = document.getElementById("name");
+    const usernameInput = document.getElementById("username");
+    const emailInput = document.getElementById("email");
+    const addressInput = document.getElementById("address");
+    const nameError = document.getElementById("nameError");
+    const usernameError = document.getElementById("usernameError");
+    const phoneError = document.getElementById("phoneError");
+    const emailError = document.getElementById("emailError");
+    const addressError = document.getElementById("addressError");
+
+    const countryLengths = {
+        "+91": 10,
+        "+1": 10,
+        "+44": 10,
+        "+61": 9,
+        "+971": 9
+    };
+
+    const originalValues = {};
+
+    const fields = editableFields.querySelectorAll("input, select, textarea");
+
+    function setFieldError(input, errorElement, message) {
+        input.setCustomValidity(message);
+        errorElement.textContent = message;
+        return !message;
+    }
+
+    function validateName() {
+        const value = nameInput.value.trim();
+        const valid = /^[A-Za-z ]+$/.test(value) && /[A-Za-z]/.test(value);
+        return setFieldError(
+            nameInput,
+            nameError,
+            valid ? "" : "Use English letters and spaces only."
+        );
+    }
+
+    function validateUsername() {
+        const valid = /^[a-z][a-z0-9_]{0,49}$/.test(usernameInput.value);
+        return setFieldError(
+            usernameInput,
+            usernameError,
+            valid
+                ? ""
+                : "Use lowercase letters, numbers and underscores only; start with a lowercase letter."
+        );
+    }
+
+    function validateEmail() {
+        emailInput.setCustomValidity("");
+        const valid = emailInput.value.trim() !== ""
+            && emailInput.validity.valid;
+        return setFieldError(
+            emailInput,
+            emailError,
+            valid ? "" : "Enter a valid email address."
+        );
+    }
+
+    function validateAddress() {
+        const value = addressInput.value.trim();
+        const valid = value.length > 0
+            && value.length <= 255
+            && /^[\p{L}\p{N}_ ,.'\/#()&-]+$/u.test(value);
+        return setFieldError(
+            addressInput,
+            addressError,
+            valid
+                ? ""
+                : "Use letters, numbers, spaces and common punctuation. Maximum 255 characters."
+        );
+    }
+
+    function updatePhoneHint() {
+        const expectedLength = countryLengths[countryCode.value];
+        const hint = document.getElementById("phoneHint");
+        hint.textContent = expectedLength
+            ? "Enter exactly " + expectedLength + " digits for this country code."
+            : "Select a valid country code.";
+    }
+
+    // Initially disable all personal information fields.
+
+    function setViewMode() {
+
+        fields.forEach(function (field) {
+            field.disabled = true;
+        });
+
+        editButton.style.display = "inline-flex";
+        saveButton.style.display = "none";
+        cancelButton.style.display = "none";
+
+        editNote.style.display = "none";
+        editableFields.classList.remove("editing");
+    }
+
+
+    // Enable editing.
+
+    function setEditMode() {
+
+        fields.forEach(function (field) {
+
+            originalValues[field.name] =
+                field.dataset.originalValue !== undefined
+                    ? field.dataset.originalValue
+                    : field.value;
+
+            field.disabled = false;
+
+        });
+
+        editButton.style.display = "none";
+        saveButton.style.display = "inline-flex";
+        cancelButton.style.display = "inline-flex";
+
+        editNote.style.display = "block";
+        editableFields.classList.add("editing");
+
+        mobileInput.focus();
+    }
+
+
+    // Cancel editing and restore original values.
+
+    function cancelEditing() {
+
+        fields.forEach(function (field) {
+
+            if (originalValues[field.name] !== undefined) {
+                field.value = originalValues[field.name];
+            }
+
+        });
+
+        setFieldError(nameInput, nameError, "");
+        setFieldError(usernameInput, usernameError, "");
+        setFieldError(mobileInput, phoneError, "");
+        setFieldError(emailInput, emailError, "");
+        setFieldError(addressInput, addressError, "");
+        countryCode.setCustomValidity("");
+        updatePhoneHint();
+        setViewMode();
+
+    }
+
+
+    // Mobile number validation.
+
+    function updateMobileValidation() {
+        const expectedLength = countryLengths[countryCode.value];
+        updatePhoneHint();
+
+        if (!expectedLength) {
+            countryCode.setCustomValidity("Select a valid country code.");
+            mobileInput.setCustomValidity("");
+            phoneError.textContent = "Select a valid country code.";
+            return false;
+        }
+
+        countryCode.setCustomValidity("");
+        mobileInput.maxLength = expectedLength;
+        mobileInput.pattern = "[0-9]{" + expectedLength + "}";
+
+        const valid = new RegExp("^[0-9]{" + expectedLength + "}$")
+            .test(mobileInput.value);
+        const message = valid
+            ? ""
+            : "Enter exactly " + expectedLength + " digits.";
+        mobileInput.setCustomValidity(message);
+        phoneError.textContent = message;
+        return valid;
+    }
+
+
+    // Button events.
+
+    editButton.addEventListener("click", function () {
+        setEditMode();
+    });
+
+
+    cancelButton.addEventListener("click", function () {
+
+        if (confirm("Discard your changes and return to your profile?")) {
+            window.location.href = "{{ url_for('farmer_profile') }}";
+        }
+
+    });
+
+
+    nameInput.addEventListener("input", validateName);
+    usernameInput.addEventListener("input", validateUsername);
+    mobileInput.addEventListener("input", updateMobileValidation);
+    countryCode.addEventListener("change", updateMobileValidation);
+    emailInput.addEventListener("input", validateEmail);
+    addressInput.addEventListener("input", validateAddress);
+
+
+    // Validate before submitting.
+
+    form.addEventListener("submit", function (event) {
+        validateName();
+        validateUsername();
+        updateMobileValidation();
+        validateEmail();
+        validateAddress();
+
+        if (!form.checkValidity()) {
+            event.preventDefault();
+            form.reportValidity();
+        }
+    });
+
+    updatePhoneHint();
+    if ({{ edit_mode|tojson }}) {
+        setEditMode();
+    } else {
+        setViewMode();
+    }
+
+});
+</script>
+
+</body>
+</html>

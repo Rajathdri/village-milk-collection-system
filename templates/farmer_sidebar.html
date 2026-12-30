@@ -1,0 +1,252 @@
+
+<style>
+    :root {
+        --farmer-sidebar-width: 250px;
+    }
+
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: var(--farmer-sidebar-width);
+        height: 100vh;
+        padding: 25px 16px;
+        background: #111827;
+        color: #f8fafc;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        overflow-x: hidden;
+        z-index: 1000;
+        box-sizing: border-box;
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+    }
+
+    .sidebar.open {
+        transform: translateX(0);
+    }
+
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 5px 8px 30px;
+        border-bottom: 1px solid rgba(255,255,255,0.18);
+        flex-shrink: 0;
+    }
+
+    .brand-icon {
+        width: 45px;
+        height: 45px;
+        background: rgba(16,185,129,0.15);
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        font-size: 25px;
+        flex-shrink: 0;
+    }
+
+    .brand h2 {
+        font-size: 15px;
+        line-height: 1.5;
+    }
+
+    .brand p {
+        font-size: 10px;
+        color: #94a3b8;
+    }
+
+    .nav-title {
+        color: #9dc5aa;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        margin: 28px 10px 12px;
+        flex-shrink: 0;
+    }
+
+    .sidebar .nav-icon {
+        width: 22px;
+        min-width: 22px;
+        text-align: center;
+        font-size: 17px;
+    }
+
+    .farmer-profile-icon-link {
+        display: inline-flex;
+        flex-shrink: 0;
+        border-radius: 50%;
+        text-decoration: none;
+    }
+
+    .farmer-profile-icon-link > .profile-icon,
+    .farmer-profile-icon-link > .avatar {
+        font-size: 20px;
+    }
+
+    .farmer-profile-icon-link:hover {
+        box-shadow: 0 0 0 3px rgba(39, 134, 76, 0.2);
+    }
+
+    .farmer-profile-icon-link:focus-visible {
+        outline: 2px solid #27864c;
+        outline-offset: 3px;
+    }
+
+    .sidebar-bottom {
+        margin-top: auto;
+        padding-top: 20px;
+        border-top: 1px solid #263449;
+        flex-shrink: 0;
+    }
+
+    .sidebar-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.35);
+        z-index: 999;
+        display: none;
+    }
+
+    .sidebar-backdrop.show {
+        display: block;
+    }
+
+    @media (max-width: 600px) {
+        :root {
+            --farmer-sidebar-width: min(250px, 82vw);
+        }
+    }
+</style>
+
+<script src="{{ url_for('static', filename='interactive-effects.js') }}" defer></script>
+<script src="{{ url_for('static', filename='dashboard-history.js') }}" defer></script>
+
+{% if request.endpoint != 'farmer_dashboard' %}
+<button type="button"
+        class="sidebar-page-toggle"
+        data-sidebar-toggle
+        aria-controls="farmerSidebar"
+        aria-label="Toggle navigation"
+        aria-expanded="false">
+    <svg class="hamburger-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M4 6h16M4 12h16M4 18h16"></path>
+    </svg>
+</button>
+<script src="{{ url_for('static', filename='sidebar-navigation.js') }}" defer></script>
+{% endif %}
+
+<aside class="sidebar" id="farmerSidebar">
+
+    <div class="brand">
+        <div class="brand-icon">🐄</div>
+        <div>
+            <h2>Village Milk</h2>
+            <p>Collection System</p>
+        </div>
+    </div>
+
+    <div class="nav-title">MY ACCOUNT</div>
+
+    <nav class="nav-links" aria-label="Farmer navigation">
+        <a href="{{ url_for('farmer_dashboard') }}"
+           class="nav-link {% if request.endpoint == 'farmer_dashboard' %}active{% endif %}">
+            <span class="nav-icon">🏠</span>Home
+        </a>
+        <a href="{{ url_for('farmer_profile') }}"
+           class="nav-link {% if request.endpoint == 'farmer_profile' %}active{% endif %}">
+            <span class="nav-icon">👤</span>My Profile
+        </a>
+        <a href="{{ url_for('farmer_milk_records') }}"
+           class="nav-link {% if request.endpoint == 'farmer_milk_records' %}active{% endif %}">
+            <span class="nav-icon">🥛</span>My Milk Records
+        </a>
+        <a href="{{ url_for('farmer_payment_statements') }}"
+           class="nav-link {% if request.endpoint == 'farmer_payment_statements' %}active{% endif %}">
+            <span class="nav-icon">📄</span>Payment Statements
+        </a>
+        <a href="{{ url_for('my_payment_history') }}"
+           class="nav-link {% if request.endpoint == 'my_payment_history' %}active{% endif %}">
+            <span class="nav-icon">💰</span>Payment History
+        </a>
+        <a href="{{ url_for('farmer_passbook') }}"
+           class="nav-link {% if request.endpoint == 'farmer_passbook' %}active{% endif %}">
+            <span class="nav-icon">📚</span>My Passbook
+        </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+        <a href="{{ url_for('logout') }}" class="nav-link">
+            <span class="nav-icon">🚪</span>
+            Logout
+        </a>
+    </div>
+
+</aside>
+
+<div class="sidebar-backdrop" id="farmerSidebarBackdrop"></div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const sidebar = document.getElementById("farmerSidebar");
+    const menuButton = document.getElementById("farmerMenuToggle");
+    const backdrop = document.getElementById("farmerSidebarBackdrop");
+
+    if (!sidebar || !menuButton || !backdrop) return;
+
+    const isMobile = function () {
+        return window.matchMedia("(max-width: 700px)").matches;
+    };
+
+    function setExpanded(expanded) {
+        sidebar.classList.toggle("open", expanded);
+        backdrop.classList.toggle("show", expanded && isMobile());
+        document.body.classList.toggle("sidebar-open", expanded && isMobile());
+        menuButton.setAttribute("aria-expanded", String(expanded));
+    }
+
+    function toggleSidebar() {
+        if (isMobile()) {
+            setExpanded(!sidebar.classList.contains("open"));
+        } else {
+            document.body.classList.toggle("sidebar-collapsed");
+            menuButton.setAttribute(
+                "aria-expanded",
+                String(!document.body.classList.contains("sidebar-collapsed"))
+            );
+        }
+    }
+
+    menuButton.addEventListener("click", function (event) {
+        event.stopPropagation();
+        toggleSidebar();
+    });
+
+    backdrop.addEventListener("click", function () {
+        setExpanded(false);
+    });
+
+    sidebar.querySelectorAll("a").forEach(function (link) {
+        link.addEventListener("click", function () {
+            if (isMobile()) setExpanded(false);
+        });
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && isMobile() && sidebar.classList.contains("open")) {
+            setExpanded(false);
+        }
+    });
+
+    window.addEventListener("resize", function () {
+        document.body.classList.add("sidebar-collapsed");
+        setExpanded(false);
+        menuButton.setAttribute("aria-expanded", "false");
+    });
+
+    document.body.classList.add("sidebar-collapsed");
+    setExpanded(false);
+    menuButton.setAttribute("aria-expanded", "false");
+});
+</script>

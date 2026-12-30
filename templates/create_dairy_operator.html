@@ -1,0 +1,904 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <title>Create Dairy & Operator | Village Milk</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f4f7f2;
+            color: #26352b;
+            min-height: 100vh;
+            padding: 35px 15px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .topbar h1 {
+            color: #214c35;
+            font-size: 25px;
+            font-weight: 800;
+        }
+
+        .topbar p {
+            color: #829087;
+            font-size: 13px;
+            margin-top: 6px;
+        }
+
+        .back-link {
+            text-decoration: none;
+            background: #e1f0e5;
+            color: #246341;
+            padding: 11px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .form-card {
+            background: white;
+            padding: 32px;
+            border-radius: 16px;
+            border: 1px solid #e8eee8;
+            box-shadow: 0 5px 20px rgba(30,65,43,0.06);
+        }
+
+        .section-title {
+            color: #246341;
+            font-size: 17px;
+            font-weight: 800;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e7eee8;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group.full {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #405b49;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #dce6dd;
+            border-radius: 8px;
+            outline: none;
+            font-family: inherit;
+            font-size: 13px;
+            color: #26352b;
+            background: #fcfdfc;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            border-color: #38945f;
+            box-shadow: 0 0 0 3px rgba(56,148,95,0.10);
+        }
+
+        input[readonly] {
+            background: #eaf4ed;
+            color: #246341;
+            font-weight: 700;
+            cursor: not-allowed;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 85px;
+        }
+
+        .hint {
+            font-size: 11px;
+            color: #89958d;
+        }
+
+        .name-error {
+            color: #FCA5A5;
+            font-size: 11px;
+            font-weight: 600;
+            min-height: 14px;
+        }
+
+        .name-error.name-available {
+            color: #34D399;
+        }
+
+        .input-invalid {
+            border-color: #DC2626 !important;
+            background: #FEF2F2 !important;
+        }
+
+        .phone-row {
+            display: grid;
+            grid-template-columns: 125px 1fr;
+            gap: 9px;
+        }
+
+        /* PASSWORD SHOW/HIDE */
+
+        .password-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+        .password-wrapper input {
+            padding-right: 48px;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            color: #64756a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 5px;
+        }
+
+        .toggle-password:hover {
+            color: #246341;
+        }
+
+        .toggle-password svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .submit-btn {
+            width: 100%;
+            border: none;
+            background: linear-gradient(120deg, #1d6845, #38945f);
+            color: white;
+            padding: 15px;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .submit-btn:hover {
+            background: #164b35;
+        }
+
+        .message {
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+            font-size: 12px;
+        }
+
+        .message.error, .message.danger {
+            background: #fff0ee;
+            color: #a83226;
+        }
+
+        .message.success {
+            background: #e8f5eb;
+            color: #246341;
+        }
+
+        .password-rules {
+            font-size: 11px;
+            color: #89958d;
+            line-height: 1.7;
+        }
+
+        @media (max-width: 600px) {
+            .form-card {
+                padding: 22px 17px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .topbar h1 {
+                font-size: 21px;
+            }
+
+            .phone-row {
+                grid-template-columns: 115px 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+{% include 'authenticated_navigation.html' %}
+
+<div class="container">
+
+    <div class="topbar">
+        <div>
+            <h1>Create Dairy & Operator</h1>
+            <p>Register a new dairy centre and its Operator account.</p>
+        </div>
+
+    </div>
+
+    <div class="form-card">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="message {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST"
+              action="{{ url_for('create_dairy_operator') }}"
+              id="dairyForm"
+              autocomplete="off">
+
+            <h2 class="section-title">Dairy Information</h2>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="dairy_code_display">Dairy Code</label>
+
+                    <input type="text"
+                           id="dairy_code_display"
+                           value="Auto-generated"
+                           readonly>
+
+                    <span class="hint">
+                        The system automatically assigns DAI001, DAI002, DAI003...
+                    </span>
+                </div>
+
+                <div class="form-group">
+                    <label for="dairy_name">Dairy Name</label>
+
+                    <input type="text"
+                           id="dairy_name"
+                           name="dairy_name"
+                           placeholder="Enter dairy name"
+                           pattern="^[A-Za-z ]+$"
+                           title="Dairy name must contain English letters and spaces only."
+                           maxlength="150"
+                           required>
+
+                    <span class="hint">
+                        Must be unique across all dairies. Example: Kalabairaveshwara milk farm
+                    </span>
+
+                    <span class="name-error" id="dairyNameError" aria-live="polite"></span>
+                </div>
+
+                <div class="form-group full">
+                    <label for="address">Dairy Address</label>
+
+                    <textarea id="address"
+                              name="address"
+                              placeholder="Enter complete dairy address"
+                              maxlength="255"
+                              required></textarea>
+                </div>
+
+            </div>
+
+            <h2 class="section-title">Operator Information</h2>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="operator_name">Operator Name</label>
+
+                    <input type="text"
+                           id="operator_name"
+                           name="operator_name"
+                           placeholder="Enter operator name"
+                           pattern="^[A-Za-z ]+$"
+                           title="Operator name must contain English letters and spaces only."
+                           maxlength="100"
+                           required>
+
+                    <span class="hint">
+                        Example: Ramesh S H
+                    </span>
+
+                    <span class="name-error" id="operatorNameError"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Operator Email ID</label>
+
+                    <input type="email"
+                           id="email"
+                           name="email"
+                           placeholder="operator@example.com"
+                           maxlength="150"
+                           required>
+                </div>
+
+                <div class="form-group full">
+                    <label for="phone_number">Contact Number</label>
+
+                    <div class="phone-row">
+
+                        <select id="country_code"
+                                name="country_code"
+                                required>
+
+                            <option value="+91" data-min="10" data-max="10" selected>India (+91)</option>
+                            <option value="+1" data-min="10" data-max="10">USA / Canada (+1)</option>
+                            <option value="+44" data-min="10" data-max="10">UK (+44)</option>
+                            <option value="+61" data-min="9" data-max="9">Australia (+61)</option>
+                            <option value="+971" data-min="9" data-max="9">UAE (+971)</option>
+                            <option value="+966" data-min="9" data-max="9">Saudi Arabia (+966)</option>
+                            <option value="+65" data-min="8" data-max="8">Singapore (+65)</option>
+                            <option value="+60" data-min="9" data-max="10">Malaysia (+60)</option>
+                            <option value="+49" data-min="7" data-max="12">Germany (+49)</option>
+                            <option value="+33" data-min="9" data-max="9">France (+33)</option>
+                            <option value="+81" data-min="10" data-max="10">Japan (+81)</option>
+                            <option value="+86" data-min="11" data-max="11">China (+86)</option>
+                            <option value="+27" data-min="9" data-max="9">South Africa (+27)</option>
+                            <option value="+94" data-min="9" data-max="9">Sri Lanka (+94)</option>
+                            <option value="+880" data-min="10" data-max="10">Bangladesh (+880)</option>
+                            <option value="+977" data-min="10" data-max="10">Nepal (+977)</option>
+                            <option value="+92" data-min="10" data-max="10">Pakistan (+92)</option>
+
+                        </select>
+
+                        <input type="tel"
+                               id="phone_number"
+                               name="phone_number"
+                               placeholder="10 digit number"
+                               inputmode="numeric"
+                               maxlength="10"
+                               autocomplete="off"
+                               required>
+
+                    </div>
+
+                    <span class="hint" id="phoneHint">
+                        India: enter exactly 10 digits.
+                    </span>
+                </div>
+
+                <div class="form-group">
+                    <label for="username">Operator Username</label>
+
+                    <input type="text"
+                           id="username"
+                           name="username"
+                           placeholder="Enter username manually"
+                           maxlength="50"
+                           autocomplete="off"
+                           autocapitalize="none"
+                           pattern="^[a-z][a-z0-9_]*$"
+                           title="Invalid username! Use lowercase letters, numbers, and underscores only, beginning with a lowercase letter."
+                           aria-describedby="usernameError"
+                           required>
+
+                    <span class="name-error" id="usernameError"></span>
+                </div>
+
+                <!-- OPERATOR PASSWORD -->
+
+                <div class="form-group">
+                    <label for="password">Operator Password</label>
+
+                    <div class="password-wrapper">
+
+                        <input type="password"
+                               id="password"
+                               name="password"
+                               placeholder="Create password"
+                               minlength="8"
+                               autocomplete="new-password"
+                               required>
+
+                        <button type="button"
+                                class="toggle-password"
+                                onclick="togglePassword('password', this)"
+                                aria-label="Show password"
+                                title="Show password">
+
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+
+                                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+                                <circle cx="12" cy="12" r="3"/>
+
+                            </svg>
+
+                        </button>
+
+                    </div>
+                </div>
+
+                <!-- CONFIRM PASSWORD -->
+
+                <div class="form-group full">
+                    <label for="confirm_password">Confirm Password</label>
+
+                    <div class="password-wrapper">
+
+                        <input type="password"
+                               id="confirm_password"
+                               name="confirm_password"
+                               placeholder="Re-enter password"
+                               minlength="8"
+                               autocomplete="new-password"
+                               required>
+
+                        <button type="button"
+                                class="toggle-password"
+                                onclick="togglePassword('confirm_password', this)"
+                                aria-label="Show password"
+                                title="Show password">
+
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+
+                                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+                                <circle cx="12" cy="12" r="3"/>
+
+                            </svg>
+
+                        </button>
+
+                    </div>
+
+                    <span class="password-rules">
+                        Password must contain at least 8 characters,
+                        one uppercase letter, one number and one special character.
+                    </span>
+                </div>
+
+            </div>
+
+            <button type="submit" class="submit-btn">
+                Create Dairy & Operator Account
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+<script>
+
+    // SHOW / HIDE PASSWORD
+
+    function togglePassword(inputId, button) {
+
+        const input = document.getElementById(inputId);
+
+        if (input.type === "password") {
+
+            input.type = "text";
+
+            button.setAttribute("aria-label", "Hide password");
+            button.setAttribute("title", "Hide password");
+
+            button.innerHTML = `
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+
+                    <path d="M3 3l18 18"/>
+                    <path d="M10.6 10.6a2 2 0 002.8 2.8"/>
+                    <path d="M9.9 5.2A10.8 10.8 0 0112 5c6.4 0 10 7 10 7a16 16 0 01-4 4.7"/>
+                    <path d="M6.6 6.6C3.6 8.5 2 12 2 12s3.6 7 10 7c1.3 0 2.5-.3 3.5-.7"/>
+
+                </svg>
+            `;
+
+        } else {
+
+            input.type = "password";
+
+            button.setAttribute("aria-label", "Show password");
+            button.setAttribute("title", "Show password");
+
+            button.innerHTML = `
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+                    <circle cx="12" cy="12" r="3"/>
+
+                </svg>
+            `;
+
+        }
+    }
+
+
+    // DAIRY NAME VALIDATION
+
+    const dairyName = document.getElementById("dairy_name");
+    const dairyNameError = document.getElementById("dairyNameError");
+    const personNamePattern = /^[A-Za-z ]+$/;
+
+    function validateDairyName() {
+
+        if (!personNamePattern.test(dairyName.value.trim())) {
+            dairyName.classList.add("input-invalid");
+            dairyNameError.classList.remove("name-available");
+            dairyNameError.textContent =
+                "Dairy name must contain English letters and spaces only.";
+            return false;
+        }
+
+        dairyName.classList.remove("input-invalid");
+        dairyNameError.classList.remove("name-available");
+        dairyNameError.textContent = "";
+        return true;
+    }
+
+    let dairyNameCheckTimer;
+    let dairyNameCheckRequest = 0;
+
+    async function checkDairyNameAvailability() {
+        clearTimeout(dairyNameCheckTimer);
+        const requestNumber = ++dairyNameCheckRequest;
+        const checkedName = dairyName.value.trim();
+
+        if (!validateDairyName()) {
+            return false;
+        }
+
+        dairyNameError.textContent = "Checking dairy name availability...";
+
+        try {
+            const response = await fetch(
+                `/check-dairy-name?dairy_name=${encodeURIComponent(checkedName)}`
+            );
+            if (!response.ok) {
+                throw new Error("Dairy name check failed");
+            }
+
+            const result = await response.json();
+            if (
+                requestNumber !== dairyNameCheckRequest
+                || checkedName !== dairyName.value.trim()
+            ) {
+                return null;
+            }
+
+            if (result.exists) {
+                dairyName.classList.add("input-invalid");
+                dairyNameError.textContent =
+                    "This dairy name is already in use.";
+                return false;
+            }
+
+            dairyName.classList.remove("input-invalid");
+            dairyNameError.classList.add("name-available");
+            dairyNameError.textContent = "This dairy name is available.";
+            return true;
+        } catch (error) {
+            if (requestNumber === dairyNameCheckRequest) {
+                dairyName.classList.add("input-invalid");
+                dairyNameError.classList.remove("name-available");
+                dairyNameError.textContent =
+                    "Unable to check the dairy name. Please try again.";
+            }
+            return null;
+        }
+    }
+
+    dairyName.addEventListener("input", function () {
+        clearTimeout(dairyNameCheckTimer);
+        dairyNameCheckRequest++;
+
+        if (!validateDairyName()) {
+            return;
+        }
+
+        dairyNameCheckTimer = setTimeout(
+            checkDairyNameAvailability,
+            400
+        );
+    });
+
+    dairyName.addEventListener("blur", function () {
+        clearTimeout(dairyNameCheckTimer);
+        if (validateDairyName()) {
+            checkDairyNameAvailability();
+        }
+    });
+
+
+    // OPERATOR NAME VALIDATION
+
+    const operatorName = document.getElementById("operator_name");
+    const operatorNameError = document.getElementById("operatorNameError");
+
+    function validateOperatorName() {
+
+        if (!personNamePattern.test(operatorName.value.trim())) {
+            operatorName.classList.add("input-invalid");
+            operatorNameError.textContent =
+                "Operator name must contain English letters and spaces only.";
+            return false;
+        }
+
+        operatorName.classList.remove("input-invalid");
+        operatorNameError.textContent = "";
+        return true;
+    }
+
+    operatorName.addEventListener("input", validateOperatorName);
+
+
+    // USERNAME VALIDATION
+
+    const username = document.getElementById("username");
+    const usernameError = document.getElementById("usernameError");
+    const usernamePattern = /^[a-z][a-z0-9_]*$/;
+    const usernameValidationMessage =
+        "Invalid username! Use lowercase letters, numbers, and underscores only, beginning with a lowercase letter.";
+    const usernameDuplicateMessage =
+        "Username already exists! Please choose another username.";
+    const usernameForm = document.getElementById("dairyForm");
+    let usernameCheckTimer;
+    let usernameCheckRequest = 0;
+
+    function validateUsername() {
+
+        if (!usernamePattern.test(username.value)) {
+
+            username.classList.add("input-invalid");
+
+            usernameError.textContent = usernameValidationMessage;
+
+            return false;
+        }
+
+        username.classList.remove("input-invalid");
+        usernameError.textContent = "";
+
+        return true;
+    }
+
+    async function checkUsernameAvailability() {
+        const requestNumber = ++usernameCheckRequest;
+        const checkedUsername = username.value;
+        usernameError.textContent = "Checking username...";
+
+        try {
+            const response = await fetch(
+                `/check-username?username=${encodeURIComponent(checkedUsername)}`
+            );
+            if (!response.ok) {
+                throw new Error("Username check failed");
+            }
+
+            const result = await response.json();
+            if (requestNumber !== usernameCheckRequest) {
+                return null;
+            }
+
+            if (result.exists) {
+                username.classList.add("input-invalid");
+                usernameError.textContent = usernameDuplicateMessage;
+                return false;
+            }
+
+            usernameError.textContent = "";
+            username.classList.remove("input-invalid");
+            return true;
+        } catch (error) {
+            if (requestNumber === usernameCheckRequest) {
+                usernameError.textContent =
+                    "Unable to check username. Please try again.";
+            }
+            return null;
+        }
+    }
+
+    username.addEventListener("input", function() {
+        clearTimeout(usernameCheckTimer);
+        usernameCheckRequest++;
+        if (!validateUsername()) {
+            return;
+        }
+        usernameCheckTimer = setTimeout(checkUsernameAvailability, 400);
+    });
+
+    username.addEventListener("blur", function() {
+        clearTimeout(usernameCheckTimer);
+        if (validateUsername()) {
+            checkUsernameAvailability();
+        }
+    });
+
+
+    // PHONE NUMBER VALIDATION
+
+    const countrySelect = document.getElementById("country_code");
+    const phoneInput = document.getElementById("phone_number");
+    const phoneHint = document.getElementById("phoneHint");
+
+    function updatePhoneLength() {
+
+        const selected =
+            countrySelect.options[countrySelect.selectedIndex];
+
+        const min = Number(selected.dataset.min);
+        const max = Number(selected.dataset.max);
+
+        phoneInput.minLength = min;
+        phoneInput.maxLength = max;
+
+        phoneInput.placeholder =
+            min === max
+                ? `${min} digit number`
+                : `${min}-${max} digits`;
+
+        phoneHint.textContent =
+            min === max
+                ? `Enter exactly ${min} digits for this country.`
+                : `Enter between ${min} and ${max} digits for this country.`;
+
+        phoneInput.value = "";
+    }
+
+    countrySelect.addEventListener("change", updatePhoneLength);
+
+    phoneInput.addEventListener("input", function () {
+        this.value = this.value.replace(/\D/g, "");
+    });
+
+    updatePhoneLength();
+
+
+    // FORM SUBMISSION VALIDATION
+
+    usernameForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        const dairyValid = validateDairyName();
+        const operatorValid = validateOperatorName();
+        const usernameValid = validateUsername();
+
+        if (!dairyValid || !operatorValid || !usernameValid) {
+            alert("Please correct the invalid input fields.");
+            return;
+        }
+
+        const dairyNameAvailable = await checkDairyNameAvailability();
+        if (dairyNameAvailable !== true) {
+            return;
+        }
+
+        const usernameAvailable = await checkUsernameAvailability();
+        if (usernameAvailable !== true) {
+            return;
+        }
+
+        // PASSWORD VALIDATION
+
+        const password =
+            document.getElementById("password").value;
+
+        const confirmPassword =
+            document.getElementById("confirm_password").value;
+
+        const validPassword =
+            password.length >= 8 &&
+            /[A-Z]/.test(password) &&
+            /[0-9]/.test(password) &&
+            /[^A-Za-z0-9]/.test(password);
+
+        if (!validPassword) {
+            alert(
+                "Password must have at least 8 characters, one uppercase letter, one number and one special character."
+            );
+
+            return;
+        }
+
+        // CONFIRM PASSWORD
+
+        if (password !== confirmPassword) {
+            alert("Password and Confirm Password do not match.");
+            return;
+        }
+
+        // PHONE VALIDATION
+
+        const selected =
+            countrySelect.options[countrySelect.selectedIndex];
+
+        const min = Number(selected.dataset.min);
+        const max = Number(selected.dataset.max);
+
+        if (
+            !/^\d+$/.test(phoneInput.value) ||
+            phoneInput.value.length < min ||
+            phoneInput.value.length > max
+        ) {
+            alert(
+                `Enter a phone number with ${min === max ? min : min + " to " + max} digits.`
+            );
+
+            return;
+        }
+
+        usernameForm.submit();
+
+    });
+
+</script>
+
+</body>
+</html>

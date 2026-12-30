@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <title>Old Milk Records | Village Milk Collection</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: #f3f6f8;
+            color: #1f2937;
+            font-family: Inter, Arial, sans-serif;
+        }
+        .dashboard-layout { min-height: 100vh; display: flex; }
+        .main-area { min-width: 0; width: 100%; }
+        .topbar {
+            min-height: 72px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 14px 30px;
+            background: #111827;
+            color: white;
+        }
+        .topbar h1 { margin: 0; font-size: 20px; }
+        .topbar p { margin: 5px 0 0; color: #cbd5e1; font-size: 12px; }
+        .page-content { max-width: 1500px; margin: auto; padding: 28px; }
+        .page-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .page-heading h2 { margin: 0; color: #14213d; }
+        .page-heading p { margin: 7px 0 0; color: #64748b; font-size: 13px; }
+        .primary-link, .filter-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            border-radius: 8px;
+            padding: 11px 15px;
+            background: #1d4ed8;
+            color: white;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .filter-card, .records-card {
+            margin-bottom: 20px;
+            padding: 20px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            background: white;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, .04);
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            align-items: end;
+            gap: 12px;
+        }
+        .filter-grid label {
+            display: block;
+            margin-bottom: 6px;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .filter-grid input, .filter-grid select {
+            width: 100%;
+            min-height: 40px;
+            padding: 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            background: white;
+            color: #1f2937;
+        }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; min-width: 950px; border-collapse: collapse; }
+        th, td {
+            padding: 11px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+            white-space: nowrap;
+            font-size: 13px;
+        }
+        th { background: #f1f5f9; color: #334155; }
+        .status { font-weight: 700; }
+        .status.accepted { color: #15803d; }
+        .status.rejected { color: #b91c1c; }
+        .empty-state { padding: 28px; color: #64748b; text-align: center; }
+        @media (max-width: 900px) {
+            .filter-grid { grid-template-columns: repeat(2, minmax(130px, 1fr)); }
+            .page-content { padding: 18px; }
+        }
+        @media (max-width: 520px) {
+            .filter-grid { grid-template-columns: 1fr; }
+            .topbar { padding: 14px 18px; }
+        }
+    </style>
+</head>
+<body class="dashboard-layout">
+    {% if current_user.role == 'farmer' %}
+        {% include 'farmer_sidebar.html' %}
+    {% elif current_user.role == 'operator' %}
+        {% include 'operator_sidebar.html' %}
+    {% else %}
+        {% include 'secretary_sidebar.html' %}
+    {% endif %}
+
+    <div class="main-area">
+        <header class="topbar">
+            <div>
+                <h1>Old Milk Records</h1>
+                <p>Read-only historical deliveries</p>
+            </div>
+        </header>
+
+        <main class="page-content">
+            <section class="page-heading">
+                <div>
+                    <h2>Collection History</h2>
+                </div>
+                {% if current_user.role == 'farmer' %}
+                    <a class="primary-link" href="{{ url_for('farmer_milk_records') }}">Current Collection</a>
+                {% elif current_user.role == 'operator' %}
+                    <a class="primary-link" href="{{ url_for('record_delivery') }}">Current Collection</a>
+                {% else %}
+                    <a class="primary-link" href="{{ url_for('daily_report') }}">Current Collection</a>
+                {% endif %}
+            </section>
+
+            <form class="filter-card" method="GET" action="{{ url_for('old_milk_records') }}">
+                <div class="filter-grid">
+                    {% if current_user.role == 'secretary' %}
+                    <div>
+                        <label for="dairy_id">Dairy</label>
+                        <select id="dairy_id" name="dairy_id">
+                            <option value="">All authorized dairies</option>
+                            {% for dairy in dairies %}
+                            <option value="{{ dairy.dairy_id }}" {% if dairy_filter == dairy.dairy_id %}selected{% endif %}>
+                                {{ dairy.dairy_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+
+                    {% if current_user.role != 'farmer' %}
+                    <div>
+                        <label for="farmer_id">Farmer</label>
+                        <select id="farmer_id" name="farmer_id">
+                            <option value="">All farmers</option>
+                            {% for farmer in farmers %}
+                            <option value="{{ farmer.farmer_id }}" {% if farmer_filter == farmer.farmer_id %}selected{% endif %}>
+                                {{ farmer.dairy_name }} · Farmer {{ farmer.dairy_farmer_no }} - {{ farmer.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+
+                    <div>
+                        <label for="from_date">From date</label>
+                        <input id="from_date" type="date" name="from_date" value="{{ from_filter }}">
+                    </div>
+                    <div>
+                        <label for="to_date">To date</label>
+                        <input id="to_date" type="date" name="to_date" value="{{ to_filter }}">
+                    </div>
+                    <button class="filter-button" type="submit">Filter Records</button>
+                </div>
+            </form>
+
+            <section class="records-card">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Farmer ID</th>
+                                <th>Farmer</th>
+                                {% if current_user.role == 'secretary' and not dairy_filter %}<th>Dairy</th>{% endif %}
+                                <th>Shift</th>
+                                <th>Milk (L)</th>
+                                <th>Fat %</th>
+                                <th>Rate / L</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for delivery in deliveries %}
+                            <tr>
+                                <td>{{ delivery.delivery_date.strftime('%d-%m-%Y') }}</td>
+                                <td>{{ delivery.dairy_farmer_no }}</td>
+                                <td>{{ delivery.farmer_name }}</td>
+                                {% if current_user.role == 'secretary' and not dairy_filter %}
+                                    <td>{{ delivery.dairy_name }}</td>
+                                {% endif %}
+                                <td>{{ delivery.shift }}</td>
+                                <td>{{ delivery.litres }}</td>
+                                <td>{{ delivery.fat }}%</td>
+                                <td>₹{{ delivery.rate_per_litre }}</td>
+                                <td>₹{{ delivery.amount }}</td>
+                                <td class="status {{ 'accepted' if delivery.status == 'Accepted' else 'rejected' }}">
+                                    {{ delivery.status }}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td class="empty-state" colspan="10">No historical deliveries match these filters.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

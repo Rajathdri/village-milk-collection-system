@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ farmer.name }} | Milk Collection Records</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f3f7f3;
+            color: #243b2d;
+            font-family: Inter, Arial, sans-serif;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .main-area {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            min-height: 76px;
+            padding: 15px 35px;
+            display: flex;
+            align-items: center;
+            background: white;
+            box-shadow: 0 2px 12px rgba(20, 60, 35, 0.05);
+        }
+
+        .topbar h2 {
+            color: #164b32;
+            font-size: 17px;
+        }
+
+        .topbar p {
+            margin-top: 5px;
+            color: #829187;
+            font-size: 11px;
+        }
+
+        .page-container {
+            max-width: 1500px;
+            margin: auto;
+            padding: 32px;
+        }
+
+        .page-heading {
+            margin-bottom: 22px;
+        }
+
+        .page-heading h1 {
+            margin: 0 0 8px;
+            color: #12452d;
+            font-size: 27px;
+        }
+
+        .page-heading p {
+            color: #819087;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 18px;
+            color: #21834d;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .records-card {
+            padding: 23px;
+            border: 1px solid #e6eee7;
+            border-radius: 14px;
+            background: white;
+            box-shadow: 0 4px 15px rgba(25, 70, 40, 0.04);
+        }
+
+        .records-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .records-heading h2 {
+            color: #174b32;
+            font-size: 18px;
+        }
+
+        .records-heading span {
+            color: #819087;
+            font-size: 11px;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 1000px;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            padding: 14px 12px;
+            background: #eaf3ec;
+            color: #164b35;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #edf1ed;
+            color: #46564a;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        tbody tr:hover {
+            background: #f7faf7;
+        }
+
+        .delivery-id,
+        .amount {
+            color: #21834d;
+            font-weight: 800;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .accepted {
+            background: #e2f5e8;
+            color: #17683b;
+        }
+
+        .rejected {
+            background: #fde8e7;
+            color: #b42318;
+        }
+
+        .pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .empty-message {
+            padding: 35px 15px;
+            color: #718076;
+            font-size: 13px;
+            text-align: center;
+        }
+
+        @media (max-width: 850px) {
+            .page-container {
+                padding: 24px 20px;
+            }
+        }
+
+        @media (max-width: 550px) {
+            .topbar {
+                padding: 15px 18px;
+            }
+
+            .page-container {
+                padding: 20px 14px;
+            }
+
+            .records-card {
+                padding: 17px;
+            }
+
+            .records-heading {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+    {% if current_user.role == "operator" %}
+        {% include 'operator_sidebar.html' %}
+    {% else %}
+        {% include 'secretary_sidebar.html' %}
+    {% endif %}
+
+    <div class="main-area">
+        <header class="topbar">
+            <div>
+                <h2>Milk Collection Records</h2>
+                <p>{{ farmer.dairy_name }} · Farmer {{ farmer.dairy_farmer_no }}</p>
+            </div>
+        </header>
+
+        <main class="page-container">
+            <a class="back-link"
+               href="{{ url_for('view_farmers', dairy_id=farmer.dairy_id) }}">
+                ← Back to Farmers
+            </a>
+
+            <section class="page-heading">
+                <h1>{{ farmer.name }}</h1>
+                <p>
+                    {{ farmer.dairy_name }} ({{ farmer.dairy_code }})
+                    {% if farmer.village %}· {{ farmer.village }}{% endif %}
+                </p>
+            </section>
+
+            <section class="records-card">
+                <div class="records-heading">
+                    <h2>All Milk Collection Records</h2>
+                    <span>{{ records|length }} record(s)</span>
+                </div>
+
+                {% if records %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Collection ID</th>
+                                <th>Farmer ID</th>
+                                <th>Farmer Name</th>
+                                <th>Date</th>
+                                <th>Shift</th>
+                                <th>Milk (L)</th>
+                                <th>Fat (%)</th>
+                                <th>Rate / Litre</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in records %}
+                            <tr>
+                                <td class="delivery-id">COL-{{ record.delivery_id }}</td>
+                                <td>{{ record.dairy_farmer_no }}</td>
+                                <td>{{ record.farmer_name }}</td>
+                                <td>{{ record.delivery_date.strftime("%d %b %Y") }}</td>
+                                <td>{{ record.shift|title }}</td>
+                                <td>{{ "%.2f"|format(record.litres) }}</td>
+                                <td>{{ "%.2f"|format(record.fat) }}</td>
+                                <td>₹{{ "%.2f"|format(record.rate_per_litre) }}</td>
+                                <td class="amount">₹{{ "%.2f"|format(record.amount) }}</td>
+                                <td>
+                                    <span class="status
+                                        {% if record.status == 'Accepted' %}accepted
+                                        {% elif record.status == 'Rejected' %}rejected
+                                        {% else %}pending{% endif %}">
+                                        {{ record.status }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="empty-message">No milk collection records found for this farmer.</p>
+                {% endif %}
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>

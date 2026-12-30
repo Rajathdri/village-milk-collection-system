@@ -1,0 +1,761 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Record Farmer Payment | Secretary Portal</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: #f3f7f3;
+            color: #26352b;
+        }
+
+        /* MAIN LAYOUT */
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SECRETARY SHARED SIDEBAR */
+
+        .sidebar {
+            width: 255px;
+            min-width: 255px;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #164b35, #103b2b);
+            color: white;
+            padding: 25px 16px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand {
+            padding: 8px 12px 25px;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .brand-icon {
+            width: 45px;
+            height: 45px;
+            display: grid;
+            place-items: center;
+            background: rgba(255,255,255,0.13);
+            border-radius: 12px;
+            font-size: 25px;
+            margin-bottom: 12px;
+        }
+
+        .brand h2 {
+            margin: 0;
+            color: white;
+            font-size: 19px;
+            font-weight: 800;
+        }
+
+        .brand p {
+            margin: 6px 0 0;
+            color: #c5ded0;
+            font-size: 11px;
+        }
+
+        .nav-title {
+            margin: 25px 12px 12px;
+            color: #a9cbb4;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.3px;
+        }
+
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 14px;
+            border-radius: 9px;
+            color: #e1eee5;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .nav-link:hover {
+            background: rgba(255,255,255,0.12);
+            color: white;
+        }
+
+        .nav-link.active {
+            background: #286b4b;
+            color: white;
+            font-weight: 800;
+        }
+
+        .nav-icon {
+            width: 22px;
+            min-width: 22px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .sidebar-bottom .nav-link {
+            color: #ffe0dc;
+        }
+
+        .sidebar-bottom .nav-link:hover {
+            background: rgba(255,255,255,0.12);
+        }
+
+        /* MAIN AREA */
+
+        .main-area {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            min-height: 78px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 35px;
+            gap: 15px;
+            border-bottom: 1px solid #e8eee8;
+        }
+
+        .topbar-title {
+            color: #174c35;
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .topbar-subtitle {
+            color: #89968d;
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #e1f0e5;
+            color: #17613d;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .user-name {
+            color: #294534;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .user-role {
+            color: #89968d;
+            font-size: 10px;
+            margin-top: 3px;
+        }
+
+        /* PAGE CONTENT */
+
+        .content {
+            padding: 32px 35px;
+            max-width: 1500px;
+            margin: auto;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .page-heading h1 {
+            color: #174c35;
+            font-size: 27px;
+            margin: 0 0 8px;
+            font-weight: 800;
+        }
+
+        .page-heading p {
+            color: #7b8980;
+            font-size: 13px;
+            margin: 0;
+        }
+
+        /* FLASH MESSAGES */
+
+        .flash-message {
+            background: #e5f5e9;
+            color: #23643b;
+            padding: 14px 17px;
+            border-radius: 9px;
+            margin-bottom: 17px;
+            border: 1px solid #c8e7d0;
+            font-size: 13px;
+        }
+
+        /* CARDS */
+
+        .payment-form,
+        .table-container {
+            background: white;
+            padding: 27px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            border: 1px solid #e6ece5;
+            box-shadow: 0 5px 18px rgba(30,70,45,0.045);
+        }
+
+        .section-heading {
+            color: #174c35;
+            font-size: 18px;
+            font-weight: 800;
+            margin: 0 0 7px;
+        }
+
+        .section-description {
+            color: #89968d;
+            font-size: 12px;
+            margin: 0 0 20px;
+        }
+
+        /* FORM */
+
+        label {
+            display: block;
+            margin: 18px 0 8px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #354b3d;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #d6e0d6;
+            border-radius: 8px;
+            background: #fbfdfb;
+            color: #26352b;
+            font-family: inherit;
+            font-size: 13px;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: #25834e;
+            box-shadow: 0 0 0 3px rgba(37,131,78,0.10);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0 22px;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .submit-btn {
+            margin-top: 25px;
+            padding: 13px 24px;
+            background: #25834e;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            transition: 0.2s;
+        }
+
+        .submit-btn:hover {
+            background: #17643a;
+            transform: translateY(-1px);
+        }
+
+        /* TABLE */
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 900px;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #174c35;
+            color: white;
+            padding: 15px 12px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+            text-align: center;
+        }
+
+        td {
+            padding: 15px 12px;
+            text-align: center;
+            border-bottom: 1px solid #edf0ec;
+            font-size: 12px;
+            color: #46564b;
+        }
+
+        tbody tr:hover {
+            background: #f7faf6;
+        }
+
+        .statement-id {
+            font-weight: 700;
+            color: #286044;
+        }
+
+        .amount {
+            font-weight: 600;
+            color: #286044;
+            white-space: nowrap;
+        }
+
+        .remaining {
+            font-weight: 800;
+            color: #174c35;
+            white-space: nowrap;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            background: #e5f5e9;
+            color: #23643b;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .empty-row {
+            padding: 25px;
+            color: #7a887e;
+        }
+
+        footer {
+            text-align: center;
+            padding: 22px;
+            color: #87938a;
+            font-size: 11px;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 850px) {
+            .layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 100%;
+                min-height: auto;
+                padding: 14px;
+            }
+
+            .brand {
+                padding-bottom: 13px;
+            }
+
+            .nav-title {
+                margin: 15px 8px 9px;
+            }
+
+            .sidebar nav {
+                flex-direction: row;
+                overflow-x: auto;
+                padding-bottom: 8px;
+            }
+
+            .nav-link {
+                flex: 0 0 auto;
+                white-space: nowrap;
+            }
+
+            .sidebar-bottom {
+                padding-top: 8px;
+            }
+
+            .sidebar-bottom .nav-link {
+                display: inline-flex;
+            }
+
+            .topbar {
+                padding: 15px 20px;
+            }
+
+            .content {
+                padding: 25px 20px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .topbar {
+                min-height: 70px;
+                padding: 15px;
+            }
+
+            .topbar-title {
+                font-size: 14px;
+            }
+
+            .user-name {
+                font-size: 11px;
+            }
+
+            .page-heading h1 {
+                font-size: 22px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .full-width {
+                grid-column: auto;
+            }
+
+            .payment-form,
+            .table-container {
+                padding: 18px;
+            }
+
+            .submit-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- SHARED SECRETARY SIDEBAR -->
+    {% include 'secretary_sidebar.html' %}
+
+    <!-- MAIN CONTENT -->
+    <div class="main-area">
+
+        <header class="topbar">
+            <div>
+                <div class="topbar-title">Secretary Portal</div>
+                <div class="topbar-subtitle">
+                    Village Dairy Management System
+                </div>
+            </div>
+
+            <div class="user-info">
+                <div class="avatar">👤</div>
+                <div>
+                    <div class="user-name">Secretary</div>
+                    <div class="user-role">Administrator</div>
+                </div>
+            </div>
+        </header>
+
+        <main class="content">
+
+            <div class="page-heading">
+                <h1>Record Farmer Payment</h1>
+                <p>
+                    Record full or partial payments against finalized farmer statements.
+                </p>
+            </div>
+
+            {% with messages = get_flashed_messages() %}
+                {% for message in messages %}
+                    <div class="flash-message">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            <section class="payment-form">
+                <h3 class="section-heading">Select Dairy</h3>
+                <form method="GET" action="{{ url_for('record_farmer_payment') }}">
+                    <div class="form-grid">
+                        <div>
+                            <label for="dairyId">Dairy</label>
+                            <select id="dairyId" name="dairy_id" required>
+                                <option value="">Select Dairy</option>
+                                {% for dairy in dairies %}
+                                <option value="{{ dairy.dairy_id }}"
+                                        {% if selected_dairy_id == dairy.dairy_id %}selected{% endif %}>
+                                    {{ dairy.dairy_name }} ({{ dairy.dairy_code }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="dairy-submit">
+                            <button type="submit" class="submit-btn">Select Dairy</button>
+                        </div>
+                    </div>
+                </form>
+            </section>
+
+            <!-- PAYMENT FORM -->
+
+            {% if selected_dairy %}
+            <section class="payment-form">
+
+                <h3 class="section-heading">Enter Payment Details</h3>
+
+                <form method="POST" id="paymentForm">
+                    <input type="hidden" name="dairy_id" value="{{ selected_dairy.dairy_id }}">
+
+                    <div class="form-grid">
+                        <div class="full-width">
+                            <label for="paymentScope">Payment To</label>
+                            <select id="paymentScope" name="payment_scope" required>
+                                <option value="">Select Payment Target</option>
+                                <option value="farmer">One farmer</option>
+                                <option value="operator_transfer"
+                                        {% if not selected_dairy.operator_user_id or operator_transfer_total <= 0 %}disabled{% endif %}>
+                                    All farmers through dairy operator
+                                </option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="paymentMethod">Payment Method</label>
+                            <select id="paymentMethod" name="payment_method" required>
+                                <option value="">Select Method</option>
+                                {% for method in payment_methods %}
+                                <option value="{{ method }}">{{ method }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="full-width operator-transfer-summary" id="operatorTransferSummary" hidden>
+                            <strong>Transfer to {{ selected_dairy.operator_name or 'Dairy Operator' }}</strong>
+                            <span>Full outstanding amount for all farmers:</span>
+                            <strong>₹{{ "%.2f"|format(operator_transfer_total) }}</strong>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="submit-btn" id="recordPaymentButton">
+                        Record Payment
+                    </button>
+                </form>
+
+            </section>
+            {% endif %}
+
+            <!-- FINALIZED PAYMENT STATEMENTS -->
+
+            <section class="table-container">
+
+                <h3 class="section-heading">
+                    {% if selected_dairy %}{{ selected_dairy.dairy_name }} Payment Statements{% else %}Payment Statements{% endif %}
+                </h3>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Statement ID</th>
+                            <th>Payment ID</th>
+                            <th>Farmer</th>
+                            <th>Farmer ID</th>
+                            <th>Dairy</th>
+                            <th>Period Start</th>
+                            <th>Period End</th>
+                            <th>Net Payable</th>
+                            <th>Paid</th>
+                            <th>Pending Operator Transfer</th>
+                            <th>Remaining</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for statement in statements %}
+
+                        <tr>
+
+                            <td class="statement-id">
+                                STMT-{{ statement.statement_id }}
+                            </td>
+
+                            <td>{{ 'PAY-' ~ statement.payment_id if statement.payment_id else '—' }}</td>
+
+                            <td>{{ statement.farmer_name }}</td>
+                            <td>{{ statement.dairy_farmer_no }}</td>
+                            <td>{{ statement.dairy_name }}</td>
+
+                            <td>
+                                {{ statement.period_start.strftime('%d-%m-%Y') }}
+                            </td>
+
+                            <td>
+                                {{ statement.period_end.strftime('%d-%m-%Y') }}
+                            </td>
+
+                            <td class="amount">
+                                ₹{{ statement.net_payable }}
+                            </td>
+
+                            <td>
+                                ₹{{ "%.2f"|format(statement.total_paid) }}
+                            </td>
+
+                            <td>₹{{ "%.2f"|format(statement.pending_operator_amount) }}</td>
+
+                            <td class="remaining">
+                                ₹{{ "%.2f"|format(statement.remaining) }}
+                            </td>
+
+                            <td>
+                                <span class="status">
+                                    {{ statement.status }}
+                                </span>
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="12" class="empty-row">
+                                No payment statements found for this dairy.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <section class="table-container">
+                <h3 class="section-heading">Transfers to Dairy Operators</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Transfer ID</th>
+                            <th>Dairy</th>
+                            <th>Operator</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                            <th>Method</th>
+                            <th>Pending Farmers</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transfer in operator_transfers %}
+                        <tr>
+                            <td>TRF-{{ transfer.transfer_id }}</td>
+                            <td>{{ transfer.dairy_name }}</td>
+                            <td>{{ transfer.operator_name }}</td>
+                            <td>{{ transfer.payment_date.strftime('%d-%m-%Y') }}</td>
+                            <td class="amount">₹{{ "%.2f"|format(transfer.total_amount) }}</td>
+                            <td>{{ transfer.payment_method }}</td>
+                            <td>{{ transfer.pending_distributions }}</td>
+                            <td>{{ transfer.status }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="8" class="empty-row">No operator transfers recorded.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+
+            <footer>
+                © Village Milk Collection System | Secretary Portal
+            </footer>
+
+        </main>
+
+    </div>
+
+</div>
+
+<script>
+    const paymentScope = document.getElementById("paymentScope");
+    const operatorTransferSummary =
+        document.getElementById("operatorTransferSummary");
+    const recordPaymentButton =
+        document.getElementById("recordPaymentButton");
+
+    if (paymentScope) {
+        function updatePaymentScope() {
+            const operatorTransfer =
+                paymentScope.value === "operator_transfer";
+
+            if (paymentScope.value === "farmer") {
+                const dairyId = document.querySelector(
+                    '#paymentForm input[name="dairy_id"]'
+                ).value;
+                window.location.assign(
+                    "{{ url_for('select_farmer_payment') }}" +
+                    "?dairy_id=" + encodeURIComponent(dairyId)
+                );
+                return;
+            }
+
+            operatorTransferSummary.hidden = !operatorTransfer;
+            recordPaymentButton.textContent = operatorTransfer
+                ? "Record Dairy Operator Transfer"
+                : "Record Payment";
+        }
+
+        paymentScope.addEventListener("change", updatePaymentScope);
+        updatePaymentScope();
+    }
+</script>
+
+</body>
+</html>

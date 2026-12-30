@@ -1,0 +1,1109 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <title>Farmer Management | Village Milk Collection System</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f3f7f3;
+            color: #243b2d;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* OPERATOR AND SECRETARY SIDEBAR */
+
+        .sidebar {
+            width: 255px;
+            min-width: 255px;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #164b35, #103b2b);
+            color: white;
+            padding: 25px 17px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Secretary sidebar classes */
+
+        .sidebar .brand {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 9px;
+            padding: 5px 8px 25px;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .sidebar .brand-icon {
+            width: 45px;
+            height: 45px;
+            min-width: 45px;
+            background: rgba(255,255,255,0.13);
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            font-size: 24px;
+        }
+
+        .sidebar .brand h2 {
+            color: white;
+            font-size: 19px;
+            font-weight: 800;
+            margin: 0;
+        }
+
+        .sidebar .brand p {
+            color: #c6dfce;
+            font-size: 11px;
+            margin: 5px 0 0;
+        }
+
+        .sidebar .nav-title {
+            color: #a9cbb4;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            padding: 25px 12px 10px;
+        }
+
+        .sidebar nav,
+        .sidebar .nav-links {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .sidebar nav a,
+        .sidebar .nav-links a,
+        .sidebar .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 13px 14px;
+            margin: 0;
+            border-radius: 9px;
+            color: #e1eee5;
+            text-decoration: none;
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.4;
+            transition: 0.2s;
+        }
+
+        .sidebar nav a:hover,
+        .sidebar .nav-links a:hover,
+        .sidebar .nav-link:hover {
+            background: rgba(255,255,255,0.12);
+            color: white;
+        }
+
+        .sidebar nav a.active,
+        .sidebar .nav-links a.active,
+        .sidebar .nav-link.active {
+            background: #286b4b;
+            color: white;
+            font-weight: 800;
+        }
+
+        .sidebar .sidebar-icon,
+        .sidebar .nav-icon {
+            width: 22px;
+            min-width: 22px;
+            text-align: center;
+            font-size: 17px;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            padding-top: 25px;
+            border-top: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .sidebar-bottom a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 13px 14px;
+            border-radius: 9px;
+            color: #e1eee5;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .sidebar-bottom a:hover {
+            background: rgba(255,255,255,0.12);
+            color: white;
+        }
+
+        /* MAIN AREA */
+
+        .main-area {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            min-height: 76px;
+            background: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 35px;
+            gap: 15px;
+            box-shadow: 0 2px 12px rgba(20,60,35,0.05);
+        }
+
+        .topbar h2 {
+            font-size: 17px;
+            color: #164b32;
+        }
+
+        .topbar p {
+            font-size: 11px;
+            color: #829187;
+            margin-top: 5px;
+        }
+
+        .profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .profile-icon {
+            width: 39px;
+            height: 39px;
+            border-radius: 50%;
+            background: #e2f3e7;
+            color: #17683b;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+
+        .profile-info strong {
+            display: block;
+            font-size: 12px;
+            color: #164b32;
+        }
+
+        .profile-info span {
+            display: block;
+            font-size: 10px;
+            color: #829187;
+            margin-top: 3px;
+        }
+
+        .page-container {
+            max-width: 1500px;
+            margin: auto;
+            padding: 32px;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .page-label {
+            display: inline-block;
+            background: #dff1e3;
+            color: #247446;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+
+        .page-heading h1 {
+            font-size: 27px;
+            color: #12452d;
+            margin-bottom: 8px;
+        }
+
+        .page-heading p {
+            color: #819087;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .flash-message {
+            padding: 14px 17px;
+            margin-bottom: 20px;
+            border-radius: 9px;
+            background: #e2f5e8;
+            color: #17683b;
+            font-size: 13px;
+            font-weight: 600;
+            border: 1px solid #c9e8d2;
+        }
+
+        /* CARDS */
+
+        .summary-card,
+        .search-card,
+        .table-card {
+            background: white;
+            border: 1px solid #e6eee7;
+            border-radius: 14px;
+            padding: 23px;
+            box-shadow: 0 4px 15px rgba(25,70,40,0.04);
+            margin-bottom: 22px;
+        }
+
+        .summary-card {
+            display: flex;
+            align-items: center;
+            gap: 17px;
+            max-width: 450px;
+        }
+
+        .summary-icon {
+            width: 55px;
+            height: 55px;
+            border-radius: 13px;
+            background: #e8f5eb;
+            display: grid;
+            place-items: center;
+            font-size: 26px;
+        }
+
+        .summary-card p {
+            font-size: 12px;
+            color: #829187;
+            margin-bottom: 6px;
+        }
+
+        .summary-card h2 {
+            font-size: 28px;
+            color: #164b32;
+        }
+
+        .card-heading {
+            margin-bottom: 17px;
+        }
+
+        .card-heading h2 {
+            font-size: 17px;
+            color: #174b32;
+            margin-bottom: 6px;
+        }
+
+        .card-heading p {
+            font-size: 12px;
+            color: #819087;
+        }
+
+        /* SEARCH */
+
+        .search-form {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .search-form input {
+            flex: 1;
+            min-width: 230px;
+            padding: 13px 15px;
+            border: 1px solid #d5e2d7;
+            border-radius: 8px;
+            font-size: 13px;
+            background: #fbfdfb;
+            font-family: inherit;
+        }
+
+        .search-form input:focus {
+            outline: none;
+            border-color: #27834f;
+            box-shadow: 0 0 0 3px rgba(39,131,79,0.12);
+        }
+
+        .dairy-select-form {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .dairy-select-form select {
+            flex: 1;
+            min-width: 230px;
+            padding: 13px 15px;
+            border: 1px solid #d5e2d7;
+            border-radius: 8px;
+            background: #fbfdfb;
+            font: inherit;
+            font-size: 13px;
+        }
+
+        .search-btn,
+        .clear-btn {
+            padding: 13px 19px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            text-align: center;
+            border: none;
+            font-family: inherit;
+        }
+
+        .search-btn {
+            background: #23834a;
+            color: white;
+        }
+
+        .search-btn:hover {
+            background: #145c35;
+        }
+
+        .clear-btn {
+            background: #edf3ee;
+            color: #315b40;
+            border: 1px solid #d8e5da;
+        }
+
+        .clear-btn:hover {
+            background: #dfece2;
+        }
+
+        /* TABLE */
+
+        .table-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        .table-heading h2 {
+            color: #174b32;
+            font-size: 18px;
+        }
+
+        .table-heading span {
+            color: #819087;
+            font-size: 11px;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .mobile-table-hint {
+            display: none;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+        }
+
+        .operator-farmers-table {
+            min-width: 1250px;
+        }
+
+        .farmer-period-table {
+            min-width: 1450px;
+        }
+
+        .operator-farmers-table.farmer-period-table {
+            min-width: 1850px;
+        }
+
+        th {
+            background: #eaf3ec;
+            color: #164b35;
+            padding: 15px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #edf1ed;
+            color: #46564a;
+            font-size: 12px;
+        }
+
+        tbody tr:hover {
+            background: #f7faf7;
+        }
+
+        .farmer-id {
+            font-weight: 800;
+            color: #21834d;
+        }
+
+        .farmer-name {
+            color: #194b32;
+            font-weight: 700;
+        }
+
+        .address-cell,
+        .email-cell {
+            min-width: 170px;
+            max-width: 260px;
+            overflow-wrap: anywhere;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .active-status {
+            background: #e2f5e8;
+            color: #17683b;
+        }
+
+        .inactive-status {
+            background: #fde8e7;
+            color: #b42318;
+        }
+
+        .finalized-status {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .process-status {
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+
+        .partial-status {
+            background: #fff7ed;
+            color: #c2410c;
+        }
+
+        .pending-status {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .period-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .period-summary-card {
+            padding: 22px 24px;
+            border: 1px solid #e6eee7;
+            border-radius: 14px;
+            background: white;
+            box-shadow: 0 4px 15px rgba(25,70,40,0.04);
+        }
+
+        .period-summary-card h3 {
+            margin-bottom: 7px;
+            color: #174b32;
+            font-size: 15px;
+        }
+
+        .period-summary-card p {
+            color: #819087;
+            font-size: 11px;
+        }
+
+        .period-summary-card strong {
+            display: block;
+            margin-top: 14px;
+            color: #21834d;
+            font-size: 24px;
+        }
+
+        .action-form {
+            margin: 0;
+        }
+
+        .action-btn {
+            border: none;
+            border-radius: 7px;
+            padding: 9px 13px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            font-family: inherit;
+        }
+
+        .edit-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 9px 13px;
+            border: 1px solid #cfe7d5;
+            border-radius: 7px;
+            background: #e8f5ec;
+            color: #17683b;
+            font-size: 11px;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background 0.2s ease;
+        }
+
+        .edit-btn:hover {
+            background: #d7eddd;
+        }
+
+        .deactivate-btn {
+            background: #fde8e7;
+            color: #b42318;
+        }
+
+        .deactivate-btn:hover {
+            background: #fbd2d0;
+        }
+
+        .reactivate-btn {
+            background: #e2f5e8;
+            color: #17683b;
+        }
+
+        .reactivate-btn:hover {
+            background: #ccebd6;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 40px 15px;
+            color: #718076;
+            background: #f8faf8;
+            border-radius: 10px;
+            font-size: 13px;
+        }
+
+        .footer {
+            margin-top: 35px;
+            padding: 20px 10px;
+            text-align: center;
+            border-top: 1px solid #e0eae2;
+            color: #8a998f;
+            font-size: 11px;
+            line-height: 1.8;
+        }
+
+        /* RESPONSIVE */
+
+        @media(max-width: 850px) {
+            .layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 100%;
+                min-height: auto;
+                padding: 14px;
+            }
+
+            .sidebar .brand,
+            .sidebar-brand {
+                padding-bottom: 13px;
+            }
+
+            .sidebar .nav-title,
+            .sidebar-label {
+                padding: 15px 5px 9px;
+            }
+
+            .sidebar nav,
+            .sidebar .nav-links {
+                flex-direction: row;
+                overflow-x: auto;
+                padding-bottom: 8px;
+            }
+
+            .sidebar nav a,
+            .sidebar .nav-links a,
+            .sidebar .nav-link {
+                flex: 0 0 auto;
+                width: auto;
+                white-space: nowrap;
+            }
+
+            .sidebar-bottom {
+                padding-top: 8px;
+            }
+
+            .sidebar-bottom a {
+                display: inline-flex;
+                width: auto;
+            }
+
+            .topbar {
+                padding: 15px 20px;
+            }
+
+            .page-container {
+                padding: 24px 20px;
+            }
+        }
+
+        @media(max-width: 550px) {
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .page-container {
+                padding: 20px 14px;
+            }
+
+            .page-heading h1 {
+                font-size: 23px;
+            }
+
+            .search-form {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .search-form input {
+                min-width: 100%;
+                width: 100%;
+            }
+
+            .search-btn,
+            .clear-btn {
+                width: 100%;
+            }
+
+            .summary-card {
+                max-width: 100%;
+            }
+
+            .period-summary-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .search-card,
+            .table-card {
+                padding: 17px;
+            }
+        }
+
+        @media(max-width: 700px) {
+            .layout {
+                flex-direction: row;
+            }
+
+            .sidebar {
+                width: var(--role-page-sidebar-width, 255px);
+                min-width: 0;
+                min-height: 100vh;
+                padding: 22px 15px;
+                flex-direction: column;
+            }
+
+            .sidebar nav,
+            .sidebar .nav-links {
+                flex-direction: column;
+                overflow-x: visible;
+                padding-bottom: 0;
+            }
+
+            .sidebar nav a,
+            .sidebar .nav-links a,
+            .sidebar .nav-link {
+                width: 100%;
+                white-space: normal;
+            }
+
+            .sidebar-bottom {
+                padding-top: 20px;
+            }
+
+            .sidebar-bottom a {
+                display: flex;
+                width: 100%;
+            }
+
+            .main-area {
+                width: 100%;
+                min-width: 0;
+            }
+
+            .mobile-table-hint {
+                display: block;
+                margin: -5px 0 12px;
+                color: #819087;
+                font-size: 11px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- ROLE-BASED SIDEBAR -->
+
+    {% if current_user.role == "operator" %}
+
+        {% include 'operator_sidebar.html' %}
+
+    {% elif current_user.role == "secretary" %}
+
+        {% include 'secretary_sidebar.html' %}
+
+    {% endif %}
+
+    <!-- MAIN CONTENT -->
+
+    <div class="main-area">
+
+        <header class="topbar">
+
+            <div>
+                <h2>Farmer Management</h2>
+                <p>Quality Milk • Happy Farmers • Healthy Village</p>
+            </div>
+
+            {% if current_user.role == "operator" %}
+                <a class="profile operator-profile-link"
+                   href="{{ url_for('operator_profile') }}">
+            {% else %}
+                <div class="profile">
+            {% endif %}
+
+                <div class="profile-icon{% if current_user.role == 'operator' %} operator-profile-avatar{% endif %}">
+                    {% if current_user.role == "operator" %}
+                        👤
+                    {% else %}
+                        S
+                    {% endif %}
+                </div>
+
+                <div class="profile-info">
+                    <strong>
+                        {% if current_user.role == "operator" %}
+                            {{ current_user.username }}
+                        {% else %}
+                            Secretary Portal
+                        {% endif %}
+                    </strong>
+
+                    <span>
+                        {% if current_user.role == "operator" %}
+                            Operator Account
+                        {% else %}
+                            Management Account
+                        {% endif %}
+                    </span>
+                </div>
+
+            {% if current_user.role == "operator" %}
+                </a>
+            {% else %}
+                </div>
+            {% endif %}
+
+        </header>
+
+        <main class="page-container">
+
+            <section class="page-heading">
+                <span class="page-label">FARMER MANAGEMENT</span>
+                <h1>Registered Farmers</h1>
+                <p>
+                    View, search and manage farmers registered
+                    in your milk collection centre.
+                </p>
+            </section>
+
+            <!-- FLASH MESSAGES -->
+
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="flash-message">
+                            ✓ {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% if current_user.role == "secretary" %}
+                <section class="search-card">
+                    <div class="card-heading">
+                        <h2>Select Dairy</h2>
+                        <p>Choose a dairy to view its farmers and payment periods.</p>
+                    </div>
+                    <form method="GET"
+                          action="{{ url_for('view_farmers') }}"
+                          class="dairy-select-form">
+                        <select name="dairy_id" aria-label="Select dairy" required>
+                            <option value="">Select Dairy</option>
+                            {% for dairy in dairies %}
+                            <option value="{{ dairy.dairy_id }}"
+                                    {% if selected_dairy_id == dairy.dairy_id %}selected{% endif %}>
+                                {{ dairy.dairy_name }} ({{ dairy.dairy_code }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="search-btn">View Farmers</button>
+                    </form>
+                </section>
+            {% endif %}
+
+            {% if selected_dairy %}
+                <section class="summary-card">
+                    <div class="summary-icon">👥</div>
+                    <div>
+                        <p>Total Registered Farmers</p>
+                        <h2>{{ total_farmers }}</h2>
+                    </div>
+                </section>
+
+                <section class="search-card">
+                    <div class="card-heading">
+                        <h2>Search Farmers</h2>
+                        <p>Search using Farmer ID or Farmer Name.</p>
+                    </div>
+                    <form method="GET"
+                          action="{{ url_for('view_farmers') }}"
+                          class="search-form">
+                        <input type="hidden" name="dairy_id" value="{{ selected_dairy_id }}">
+                        <input type="text"
+                               name="search"
+                               placeholder="Enter Farmer ID or Name"
+                               value="{{ search }}">
+                        <button type="submit" class="search-btn">🔍 Search</button>
+                        <a href="{{ url_for('view_farmers', dairy_id=selected_dairy_id) }}"
+                           class="clear-btn">
+                            Clear Search
+                        </a>
+                    </form>
+                </section>
+
+                <section class="table-card">
+                    <div class="table-heading">
+                        <h2>{{ selected_dairy.dairy_name }} Farmers</h2>
+                        <span>Farmer details and current/previous period payment status</span>
+                    </div>
+
+                    {% if farmers %}
+                        <p class="mobile-table-hint">
+                            Swipe horizontally to view all farmer details.
+                        </p>
+
+                        <div class="table-wrapper">
+                            <table class="farmer-period-table{% if current_user.role == 'operator' %} operator-farmers-table{% endif %}">
+                                <thead>
+                                    <tr>
+                                        <th>Farmer ID</th>
+                                        <th>Farmer Name</th>
+                                        {% if current_user.role == "operator" %}
+                                            <th>Username</th>
+                                            <th>Address</th>
+                                            <th>Phone Number</th>
+                                            <th>Email</th>
+                                            <th>Registration Date</th>
+                                            <th>Edit</th>
+                                        {% else %}
+                                            <th>Village</th>
+                                            <th>Phone Number</th>
+                                        {% endif %}
+                                        <th>Current Period Amount</th>
+                                        <th>Current Payment Status</th>
+                                        <th>Previous Period Amount</th>
+                                        <th>Previous Payment Status</th>
+                                        <th>View Records</th>
+                                        <th>Account Status</th>
+                                        {% if current_user.role == "operator" %}
+                                            <th>Deactivate</th>
+                                        {% endif %}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for farmer in farmers %}
+                                    <tr>
+                                        <td class="farmer-id">{{ farmer.dairy_farmer_no }}</td>
+                                        <td class="farmer-name">{{ farmer.name }}</td>
+                                        {% if current_user.role == "operator" %}
+                                            <td>{{ farmer.username }}</td>
+                                            <td class="address-cell">{{ farmer.address or "-" }}</td>
+                                            <td>{{ farmer.phone }}</td>
+                                            <td class="email-cell">{{ farmer.email or "-" }}</td>
+                                            <td>
+                                                {% if farmer.created_at %}
+                                                    {{ farmer.created_at.strftime("%d %b %Y") }}
+                                                {% else %}
+                                                    -
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <a href="{{ url_for('edit_farmer', farmer_id=farmer.farmer_id) }}"
+                                                   class="edit-btn"
+                                                   aria-label="Edit {{ farmer.name }}">Edit</a>
+                                            </td>
+                                        {% else %}
+                                            <td>{{ farmer.village or "-" }}</td>
+                                            <td>{{ farmer.phone or "-" }}</td>
+                                        {% endif %}
+
+                                        <td class="amount">₹{{ "%.2f"|format(farmer.current_amount) }}</td>
+                                        <td>
+                                            <span class="status
+                                                {% if farmer.current_status == 'Paid' %}active-status
+                                                {% elif farmer.current_status == 'Finalized' %}finalized-status
+                                                {% elif farmer.current_status == 'Partially Paid' %}partial-status
+                                                {% elif farmer.current_status == 'Pending Distribution' %}pending-status
+                                                {% elif farmer.current_status == 'Under Process' %}process-status
+                                                {% else %}inactive-status{% endif %}">
+                                                {{ farmer.current_status }}
+                                            </span>
+                                        </td>
+                                        <td class="amount">₹{{ "%.2f"|format(farmer.previous_amount) }}</td>
+                                        <td>
+                                            <span class="status
+                                                {% if farmer.previous_status == 'Paid' %}active-status
+                                                {% elif farmer.previous_status == 'Finalized' %}finalized-status
+                                                {% elif farmer.previous_status == 'Partially Paid' %}partial-status
+                                                {% elif farmer.previous_status == 'Pending Distribution' %}pending-status
+                                                {% elif farmer.previous_status == 'Under Process' %}process-status
+                                                {% else %}inactive-status{% endif %}">
+                                                {{ farmer.previous_status }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <a href="{{ url_for('farmer_collection_records', farmer_id=farmer.farmer_id) }}"
+                                               class="edit-btn"
+                                               aria-label="View collection records for {{ farmer.name }}">
+                                                View Records
+                                            </a>
+                                        </td>
+                                        <td>
+                                            {% if farmer.is_active|int == 1 %}
+                                                <span class="status active-status">● Active</span>
+                                            {% else %}
+                                                <span class="status inactive-status">● Inactive</span>
+                                            {% endif %}
+                                        </td>
+                                        {% if current_user.role == "operator" %}
+                                        <td>
+                                            <form method="POST"
+                                                  action="{{ url_for('deactivate_farmer') }}"
+                                                  class="action-form">
+                                                <input type="hidden"
+                                                       name="farmer_id"
+                                                       value="{{ farmer.farmer_id }}">
+                                                {% if farmer.is_active|int == 1 %}
+                                                    <input type="hidden" name="action" value="deactivate">
+                                                    <button type="submit"
+                                                            class="action-btn deactivate-btn"
+                                                            onclick="return confirm('Are you sure you want to deactivate this farmer account?');">
+                                                        Deactivate
+                                                    </button>
+                                                {% else %}
+                                                    <input type="hidden" name="action" value="reactivate">
+                                                    <button type="submit"
+                                                            class="action-btn reactivate-btn"
+                                                            onclick="return confirm('Are you sure you want to reactivate this farmer account?');">
+                                                        Reactivate
+                                                    </button>
+                                                {% endif %}
+                                            </form>
+                                        </td>
+                                        {% endif %}
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="empty-message">
+                            {% if search %}
+                                No farmers match this search in the selected dairy.
+                            {% else %}
+                                No farmers are registered in this dairy.
+                            {% endif %}
+                        </p>
+                    {% endif %}
+                </section>
+
+                <section class="period-summary-grid" aria-label="Dairy period totals">
+                    <article class="period-summary-card">
+                        <h3>Current Period Collection Total</h3>
+                        <p>
+                            {{ current_period[0].strftime("%d %b %Y") }} –
+                            {{ current_period[1].strftime("%d %b %Y") }}
+                        </p>
+                        <strong>₹{{ "%.2f"|format(period_totals.current_amount) }}</strong>
+                    </article>
+                    <article class="period-summary-card">
+                        <h3>Previous Period Collection Total</h3>
+                        <p>
+                            {{ previous_period[0].strftime("%d %b %Y") }} –
+                            {{ previous_period[1].strftime("%d %b %Y") }}
+                        </p>
+                        <strong>₹{{ "%.2f"|format(period_totals.previous_amount) }}</strong>
+                    </article>
+                </section>
+            {% else %}
+                <section class="table-card">
+                    <p class="empty-message">
+                        {% if current_user.role == "secretary" %}
+                            Select a dairy to view its farmers and payment period totals.
+                        {% else %}
+                            No dairy is assigned to this operator account.
+                        {% endif %}
+                    </p>
+                </section>
+            {% endif %}
+
+            <footer class="footer">
+                🥛 Village Milk Collection System
+                <br>
+                Building a Better Tomorrow Together
+            </footer>
+
+        </main>
+
+    </div>
+
+</div>
+
+</body>
+</html>

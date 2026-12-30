@@ -1,0 +1,1045 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Farmer Payment History | Secretary Portal</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: #f3f7f3;
+            color: #26352b;
+        }
+
+        /* MAIN LAYOUT */
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SHARED SECRETARY SIDEBAR */
+
+        .sidebar {
+            width: 255px;
+            min-width: 255px;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #164b35, #103b2b);
+            color: white;
+            padding: 25px 17px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-brand {
+            padding: 8px 10px 22px;
+            border-bottom: 1px solid rgba(255,255,255,0.13);
+        }
+
+        .brand-icon {
+            width: 43px;
+            height: 43px;
+            display: grid;
+            place-items: center;
+            background: rgba(255,255,255,0.13);
+            border-radius: 12px;
+            font-size: 24px;
+            margin-bottom: 12px;
+        }
+
+        .sidebar-brand h2 {
+            margin: 0;
+            color: white;
+            font-size: 17px;
+            font-weight: 800;
+            line-height: 1.5;
+        }
+
+        .sidebar-brand p {
+            margin: 5px 0 0;
+            color: #b9d6c3;
+            font-size: 11px;
+        }
+
+        .sidebar-label {
+            color: #9dbdab;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            padding: 24px 12px 11px;
+        }
+
+        .nav-links {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .nav-links a {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 12px 13px;
+            border-radius: 9px;
+            color: #d5e6da;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .nav-links a:hover {
+            background: rgba(255,255,255,0.10);
+            color: white;
+        }
+
+        .nav-links a.active {
+            background: #286b4b;
+            color: white;
+            font-weight: 800;
+        }
+
+        .nav-icon {
+            width: 20px;
+            min-width: 20px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.13);
+        }
+
+        .sidebar-bottom a {
+            display: block;
+            padding: 12px 13px;
+            border-radius: 9px;
+            color: #ffe0dc;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .sidebar-bottom a:hover {
+            background: rgba(255,255,255,0.10);
+        }
+
+        /* MAIN CONTENT */
+
+        .main-area {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            min-height: 76px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 35px;
+            gap: 15px;
+            box-shadow: 0 2px 12px rgba(20,60,35,0.05);
+        }
+
+        .topbar-title {
+            color: #174c35;
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .topbar-subtitle {
+            color: #89968d;
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #e1f0e5;
+            color: #17613d;
+            display: grid;
+            place-items: center;
+            font-size: 18px;
+        }
+
+        .user-name {
+            color: #294534;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .user-role {
+            color: #89968d;
+            font-size: 10px;
+            margin-top: 3px;
+        }
+
+        .content {
+            max-width: 1600px;
+            margin: auto;
+            padding: 32px 35px;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .section-label {
+            display: inline-block;
+            background: #e2f1e6;
+            color: #267047;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+
+        .page-heading h1 {
+            color: #174c35;
+            font-size: 27px;
+            font-weight: 800;
+            margin: 0 0 8px;
+        }
+
+        .page-heading p {
+            color: #829087;
+            font-size: 13px;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        /* CARDS */
+
+        .section-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            border: 1px solid #e6ece5;
+            box-shadow: 0 5px 18px rgba(30,70,45,0.045);
+            margin-bottom: 25px;
+        }
+
+        .section-heading {
+            margin-bottom: 20px;
+        }
+
+        .section-heading h3 {
+            color: #174c35;
+            font-size: 17px;
+            font-weight: 800;
+            margin: 0;
+        }
+
+        .section-heading p {
+            color: #89968d;
+            font-size: 12px;
+            margin: 7px 0 0;
+        }
+
+        /* FILTERS */
+
+        .filter-section {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: end;
+            margin-top: 18px;
+        }
+
+        .filter-field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .filter-section label {
+            color: #315b40;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .filter-section input,
+        .filter-section select {
+            padding: 13px 14px;
+            min-width: 210px;
+            border: 1px solid #dce6dd;
+            border-radius: 8px;
+            background: #fbfdfb;
+            color: #344b3b;
+            font-family: inherit;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .filter-section input:focus,
+        .filter-section select:focus {
+            border-color: #38945f;
+            box-shadow: 0 0 0 3px rgba(56,148,95,0.10);
+        }
+
+        .filter-section button {
+            padding: 13px 20px;
+            border: none;
+            border-radius: 8px;
+            background: #25834e;
+            color: white;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .filter-section button:hover {
+            background: #17643a;
+        }
+
+        .reset-btn {
+            padding: 13px 17px;
+            background: #edf5ef;
+            color: #267047;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .reset-btn:hover {
+            background: #dcefe1;
+        }
+
+        /* SUMMARY CARDS */
+
+        .summary-container {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin: 20px 0 28px;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 21px;
+            border-radius: 13px;
+            border: 1px solid #e7eee7;
+            box-shadow: 0 4px 12px rgba(30,65,43,0.04);
+        }
+
+        .summary-icon {
+            width: 42px;
+            height: 42px;
+            background: #e8f4eb;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            font-size: 20px;
+            margin-bottom: 15px;
+        }
+
+        .summary-card h3 {
+            color: #7b8980;
+            font-size: 11px;
+            font-weight: 600;
+            margin: 0 0 10px;
+        }
+
+        .summary-card p {
+            color: #214c35;
+            font-size: 21px;
+            font-weight: 800;
+            overflow-wrap: anywhere;
+            margin: 0;
+        }
+
+        .summary-card.outstanding {
+            background: #f0f7f1;
+            border-color: #cfe3d3;
+        }
+
+        .summary-card.outstanding p {
+            color: #267047;
+        }
+
+        /* TABLES */
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            margin-top: 15px;
+            border: 1px solid #edf0ed;
+            border-radius: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+            text-align: center;
+        }
+
+        th {
+            background: #174c35;
+            color: white;
+            padding: 15px 12px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #edf0ed;
+            color: #536158;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        tbody tr:hover {
+            background: #f7fbf7;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .amount-cell {
+            color: #214c35;
+            font-weight: 800;
+        }
+
+        .statement-id {
+            color: #267047;
+            font-weight: 800;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 28px;
+            color: #89958d;
+            font-size: 13px;
+        }
+
+        .payment-status {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .status-paid {
+            background: #e1f4e6;
+            color: #168044;
+        }
+
+        .status-partial {
+            background: #fff3d8;
+            color: #a66a00;
+        }
+
+        .status-pending {
+            background: #fde9e8;
+            color: #c03932;
+        }
+
+        /* EMPTY STATE */
+
+        .selection-empty {
+            text-align: center;
+            background: white;
+            padding: 45px 20px;
+            border-radius: 14px;
+            border: 1px solid #e8eee8;
+            box-shadow: 0 4px 15px rgba(30,65,43,0.04);
+        }
+
+        .empty-icon {
+            font-size: 42px;
+            margin-bottom: 14px;
+        }
+
+        .selection-empty h3 {
+            color: #315b40;
+            font-size: 17px;
+            margin: 0 0 9px;
+        }
+
+        .selection-empty p {
+            color: #89958d;
+            font-size: 12px;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        .footer {
+            text-align: center;
+            color: #9aa59d;
+            font-size: 11px;
+            padding: 30px 15px 20px;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 1100px) {
+            .summary-container {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 850px) {
+            .layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 100%;
+                min-height: auto;
+                padding: 14px;
+            }
+
+            .sidebar-brand {
+                padding-bottom: 13px;
+            }
+
+            .sidebar-label {
+                padding: 15px 5px 9px;
+            }
+
+            .nav-links {
+                flex-direction: row;
+                overflow-x: auto;
+                padding-bottom: 8px;
+            }
+
+            .nav-links a {
+                flex: 0 0 auto;
+                white-space: nowrap;
+            }
+
+            .sidebar-bottom {
+                padding-top: 8px;
+            }
+
+            .sidebar-bottom a {
+                display: inline-block;
+            }
+
+            .topbar {
+                padding: 15px 20px;
+            }
+
+            .content {
+                padding: 25px 20px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .content {
+                padding: 23px 14px;
+            }
+
+            .page-heading h1 {
+                font-size: 22px;
+            }
+
+            .section-card {
+                padding: 17px;
+            }
+
+            .filter-section {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .filter-field {
+                width: 100%;
+            }
+
+            .filter-section input,
+            .filter-section select {
+                width: 100%;
+                min-width: 0;
+            }
+
+            .filter-section button,
+            .reset-btn {
+                text-align: center;
+            }
+
+            .summary-container {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+
+            .summary-card {
+                padding: 15px;
+            }
+
+            .summary-card p {
+                font-size: 17px;
+            }
+
+            .user-info-text {
+                display: none;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .summary-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    {% include 'secretary_sidebar.html' %}
+
+    <div class="main-area">
+
+        <header class="topbar">
+
+            <div>
+                <div class="topbar-title">Secretary Portal</div>
+                <div class="topbar-subtitle">
+                    Village Dairy Management System
+                </div>
+            </div>
+
+            <div class="user-info">
+                <div class="avatar">👤</div>
+
+                <div class="user-info-text">
+                    <div class="user-name">Secretary</div>
+                    <div class="user-role">Payment Management</div>
+                </div>
+            </div>
+
+        </header>
+
+        <main class="content">
+
+            <section class="page-heading">
+
+                <span class="section-label">
+                    PAYMENT MANAGEMENT
+                </span>
+
+                <h1>Farmer Payment History</h1>
+
+                <p>
+                    View farmer payment summaries, payment statements,
+                    outstanding amounts and individual transactions.
+                </p>
+
+            </section>
+
+            <!-- FARMER SELECTION -->
+
+            <section class="section-card">
+
+                <div class="section-heading">
+                    <h3>Select Farmer</h3>
+                    <p>Choose a registered farmer to view payment details.</p>
+                </div>
+
+                <form method="GET"
+                      action="{{ url_for('farmer_payment_history') }}">
+
+                    <div class="filter-section">
+
+                        <div class="filter-field">
+
+                            <label for="farmer_id">Select Farmer</label>
+
+                            <select name="farmer_id"
+                                    id="farmer_id"
+                                    onchange="this.form.submit()">
+
+                                <option value="">Select Farmer</option>
+
+                                {% for farmer in farmers %}
+
+                                    <option value="{{ farmer.farmer_id }}"
+                                        {% if farmer_id == farmer.farmer_id %}
+                                            selected
+                                        {% endif %}>
+
+                                        {{ farmer.dairy_name }} · Farmer {{ farmer.dairy_farmer_no }} - {{ farmer.farmer_name }}
+
+                                    </option>
+
+                                {% endfor %}
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+            {% if farmer_id %}
+
+                <!-- PAYMENT SUMMARY -->
+
+                <div class="section-heading">
+                    <h3>Payment Summary</h3>
+                    <p>Overall payment position for the selected farmer.</p>
+                </div>
+
+                <div class="summary-container">
+
+                    <div class="summary-card">
+                        <div class="summary-icon">📄</div>
+                        <h3>Total Net Payable</h3>
+                        <p>₹{{ total_net_payable }}</p>
+                    </div>
+
+                    <div class="summary-card">
+                        <div class="summary-icon">💰</div>
+                        <h3>Total Paid</h3>
+                        <p>₹{{ total_paid }}</p>
+                    </div>
+
+                    <div class="summary-card">
+                        <div class="summary-icon">🤝</div>
+                        <h3>Total Advances</h3>
+                        <p>₹{{ total_advances }}</p>
+                    </div>
+
+                    <div class="summary-card outstanding">
+                        <div class="summary-icon">⏳</div>
+                        <h3>Outstanding Amount</h3>
+                        <p>₹{{ outstanding }}</p>
+                    </div>
+
+                </div>
+
+                <!-- PAYMENT STATEMENTS -->
+
+                <section class="section-card">
+
+                    <div class="section-heading">
+                        <h3>Payment Statements</h3>
+                        <p>
+                            Search statements and filter them by payment status.
+                        </p>
+                    </div>
+
+                    <form method="GET"
+                          action="{{ url_for('farmer_payment_history') }}">
+
+                        <input type="hidden"
+                               name="farmer_id"
+                               value="{{ farmer_id }}">
+
+                        <div class="filter-section">
+
+                            <div class="filter-field">
+                                <label for="statement_search">
+                                    Statement ID
+                                </label>
+
+                                <input type="text"
+                                       name="statement_search"
+                                       id="statement_search"
+                                       placeholder="Search Statement ID"
+                                       value="{{ statement_search }}">
+                            </div>
+
+                            <div class="filter-field">
+                                <label for="payment_status">
+                                    Payment Status
+                                </label>
+
+                                <select name="payment_status"
+                                        id="payment_status">
+
+                                    <option value="">All Status</option>
+
+                                    <option value="paid"
+                                        {% if payment_status == 'paid' %}selected{% endif %}>
+                                        Paid
+                                    </option>
+
+                                    <option value="partial"
+                                        {% if payment_status == 'partial' %}selected{% endif %}>
+                                        Partial
+                                    </option>
+
+                                    <option value="pending"
+                                        {% if payment_status == 'pending' %}selected{% endif %}>
+                                        Pending
+                                    </option>
+
+                                </select>
+                            </div>
+
+                            <button type="submit">
+                                Apply Filter
+                            </button>
+
+                            <a href="{{ url_for('farmer_payment_history', farmer_id=farmer_id) }}"
+                               class="reset-btn">
+                                Reset Filters
+                            </a>
+
+                        </div>
+
+                    </form>
+
+                    <div class="table-container">
+
+                        <table>
+
+                            <thead>
+                                <tr>
+                                    <th>Statement ID</th>
+                                    <th>Period</th>
+                                    <th>Total Litres</th>
+                                    <th>Total Amount</th>
+                                    <th>Advance</th>
+                                    <th>Net Payable</th>
+                                    <th>Amount Paid</th>
+                                    <th>Outstanding</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for item in statements %}
+
+                                    <tr>
+
+                                        <td class="statement-id">
+                                            STMT-{{ item.statement_id }}
+                                        </td>
+
+                                        <td>
+                                            {{ item.period_start }} to
+                                            {{ item.period_end }}
+                                        </td>
+
+                                        <td>
+                                            {{ item.total_litres }}
+                                        </td>
+
+                                        <td class="amount-cell">
+                                            ₹{{ item.total_amount }}
+                                        </td>
+
+                                        <td>
+                                            ₹{{ item.advance_total }}
+                                        </td>
+
+                                        <td class="amount-cell">
+                                            ₹{{ item.net_payable }}
+                                        </td>
+
+                                        <td>
+                                            ₹{{ item.amount_paid }}
+                                        </td>
+
+                                        <td>
+                                            ₹{{ item.outstanding_amount }}
+                                        </td>
+
+                                        <td>
+
+                                            {% if item.status == 'paid' %}
+
+                                                <span class="payment-status status-paid">
+                                                    Paid
+                                                </span>
+
+                                            {% elif item.status == 'partial' %}
+
+                                                <span class="payment-status status-partial">
+                                                    Partial
+                                                </span>
+
+                                            {% elif item.status == 'pending' %}
+
+                                                <span class="payment-status status-pending">
+                                                    Pending
+                                                </span>
+
+                                            {% else %}
+
+                                                {{ item.status }}
+
+                                            {% endif %}
+
+                                        </td>
+
+                                    </tr>
+
+                                {% else %}
+
+                                    <tr>
+                                        <td colspan="9" class="no-data">
+                                            No payment statements found.
+                                        </td>
+                                    </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+                <!-- INDIVIDUAL PAYMENT TRANSACTIONS -->
+
+                <section class="section-card">
+
+                    <div class="section-heading">
+
+                        <h3>Individual Payment Transactions</h3>
+
+                        <p>
+                            Details of every payment recorded for this farmer.
+                        </p>
+
+                    </div>
+
+                    <div class="table-container">
+
+                        <table>
+
+                            <thead>
+                                <tr>
+                                    <th>Payment ID</th>
+                                    <th>Statement ID</th>
+                                    <th>Amount Paid</th>
+                                    <th>Payment Date</th>
+                                    <th>Payment Method</th>
+                                    <th>Recorded By</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for payment in transactions %}
+
+                                    <tr>
+
+                                        <td class="statement-id">
+                                            PAY-{{ payment.payment_id }}
+                                        </td>
+
+                                        <td>
+                                            STMT-{{ payment.statement_id }}
+                                        </td>
+
+                                        <td class="amount-cell">
+                                            ₹{{ payment.amount_paid }}
+                                        </td>
+
+                                        <td>
+                                            {{ payment.payment_date }}
+                                        </td>
+
+                                        <td>
+                                            {{ payment.payment_method }}
+                                        </td>
+
+                                        <td>
+                                            {{ payment.recorded_by }}
+                                        </td>
+
+                                    </tr>
+
+                                {% else %}
+
+                                    <tr>
+                                        <td colspan="6" class="no-data">
+                                            No payment transactions found.
+                                        </td>
+                                    </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+            {% else %}
+
+                <!-- NO FARMER SELECTED -->
+
+                <div class="selection-empty">
+
+                    <div class="empty-icon">👨‍🌾</div>
+
+                    <h3>Select a Farmer to Continue</h3>
+
+                    <p>
+                        Choose a farmer from the dropdown above
+                        to view their complete payment history.
+                    </p>
+
+                </div>
+
+            {% endif %}
+
+            <footer class="footer">
+                © 2026 Village Milk Collection System
+                | Secretary Payment Management
+            </footer>
+
+        </main>
+
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,1435 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <title>Add New Farmer | Village Milk Collection System</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f4f8f5;
+            color: #263b30;
+        }
+
+        .dashboard {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 255px;
+            min-width: 255px;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #164b32, #0d3523);
+            color: white;
+            padding: 25px 17px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 5px 8px 27px;
+            border-bottom: 1px solid rgba(255,255,255,0.13);
+        }
+
+        .brand-icon {
+            width: 43px;
+            height: 43px;
+            background: rgba(255,255,255,0.13);
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand h2 {
+            font-size: 16px;
+            font-weight: 800;
+            color: white;
+        }
+
+        .sidebar-brand p {
+            font-size: 10px;
+            color: #b9d6c3;
+            margin-top: 4px;
+        }
+
+        .sidebar-label {
+            color: #9dbdab;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.3px;
+            padding: 28px 12px 12px;
+        }
+
+        .nav-links {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .nav-links a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: #d5e6da;
+            padding: 13px 14px;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .nav-links a:hover {
+            background: rgba(255,255,255,0.10);
+            color: white;
+        }
+
+        .nav-links a.active {
+            background: #27864c;
+            color: white;
+            font-weight: 800;
+        }
+
+        .nav-icon {
+            width: 22px;
+            text-align: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            padding-top: 25px;
+            border-top: 1px solid rgba(255,255,255,0.13);
+        }
+
+        .sidebar-bottom a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: #ffe0dc;
+            padding: 13px 14px;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .sidebar-bottom a:hover {
+            background: rgba(255,255,255,0.10);
+        }
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            min-height: 76px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 35px;
+            gap: 15px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+        }
+
+        .topbar-tagline {
+            color: #527060;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            background: #e2f2e7;
+            color: #174d35;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .user-info strong {
+            display: block;
+            font-size: 13px;
+            color: #174d35;
+        }
+
+        .user-info span {
+            font-size: 11px;
+            color: #829087;
+        }
+
+        .page-content {
+            padding: 32px 35px;
+            max-width: 1250px;
+            margin: auto;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .eyebrow {
+            color: #26804d;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            margin-bottom: 9px;
+        }
+
+        .page-heading h1 {
+            color: #174d35;
+            font-size: 27px;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .page-heading p {
+            color: #78877e;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .form-card {
+            background: white;
+            padding: 28px;
+            border-radius: 15px;
+            border: 1px solid #edf2ee;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.045);
+        }
+
+        .form-heading {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding-bottom: 23px;
+            border-bottom: 1px solid #edf1ed;
+        }
+
+        .heading-icon {
+            width: 52px;
+            height: 52px;
+            flex-shrink: 0;
+            border-radius: 13px;
+            background: #e8f5ec;
+            display: grid;
+            place-items: center;
+            font-size: 26px;
+        }
+
+        .form-heading h2 {
+            color: #174d35;
+            font-size: 19px;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .form-heading p {
+            color: #87948b;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        /* POPUP */
+
+        .popup-container {
+            position: fixed;
+            top: 25px;
+            right: 25px;
+            z-index: 9999;
+            width: min(390px, calc(100% - 30px));
+        }
+
+        .popup-message {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 17px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.16);
+            border-left: 5px solid #16a34a;
+            animation: popupSlide 0.4s ease forwards;
+        }
+
+        .popup-message.error {
+            border-left-color: #dc2626;
+        }
+
+        .popup-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #e7f7ed;
+            color: #16A34A;
+            display: grid;
+            place-items: center;
+            font-size: 21px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        .popup-message.error .popup-icon {
+            background: #feecec;
+            color: #dc2626;
+        }
+
+        .popup-text {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .popup-text strong {
+            display: block;
+            color: #174d35;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .popup-text p {
+            color: #68776d;
+            font-size: 12px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .popup-message.error .popup-text strong {
+            color: #b42318;
+        }
+
+        .popup-close {
+            border: none;
+            background: transparent;
+            color: #87948b;
+            font-size: 22px;
+            cursor: pointer;
+            padding: 3px 5px;
+            align-self: flex-start;
+        }
+
+        .popup-message.hide {
+            animation: popupHide 0.35s ease forwards;
+        }
+
+        @keyframes popupSlide {
+            from { opacity: 0; transform: translateX(35px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes popupHide {
+            to { opacity: 0; transform: translateX(35px); }
+        }
+
+        .section-title {
+            color: #174d35;
+            font-size: 15px;
+            font-weight: 800;
+            margin: 28px 0 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e5eee7;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-number {
+            width: 26px;
+            height: 26px;
+            border-radius: 7px;
+            background: #e8f5ec;
+            color: #21834d;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0 22px;
+        }
+
+        .form-group {
+            margin-bottom: 21px;
+            min-width: 0;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: #354b3c;
+            margin-bottom: 9px;
+        }
+
+        .required {
+            color: #dc5555;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            height: 48px;
+            padding: 0 14px;
+            border: 1px solid #dce7de;
+            border-radius: 8px;
+            background: #fbfdfb;
+            color: #26382b;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #21834d;
+            box-shadow: 0 0 0 3px rgba(33,131,77,0.10);
+            background: white;
+        }
+
+        .form-group input::placeholder {
+            color: #a0aaa2;
+        }
+
+        .phone-row {
+            display: grid;
+            grid-template-columns: 180px 1fr;
+            gap: 10px;
+        }
+
+        .form-hint {
+            display: block;
+            color: #64748B;
+            font-size: 11px;
+            margin-top: 8px;
+            line-height: 1.5;
+        }
+
+        .name-check-message {
+            display: block;
+            font-size: 12px;
+            margin-top: 8px;
+            font-weight: 600;
+            min-height: 16px;
+        }
+
+        .validation-invalid {
+            border: 1px solid #dc2626 !important;
+            box-shadow: 0 0 0 3px rgba(220,38,38,0.08) !important;
+        }
+
+        .validation-valid {
+            border: 1px solid #16A34A !important;
+        }
+
+        .password-field {
+            position: relative;
+        }
+
+        .password-field input {
+            padding-right: 52px;
+        }
+
+        .toggle-password {
+            position: absolute;
+            top: 50%;
+            right: 12px;
+            transform: translateY(-50%);
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 19px;
+            color: #61766a;
+            padding: 5px;
+            line-height: 1;
+        }
+
+        .password-match-message {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 8px;
+            min-height: 16px;
+        }
+
+        .info-note {
+            display: flex;
+            gap: 12px;
+            padding: 15px;
+            background: #f0f8f2;
+            border: 1px solid #dcecdf;
+            border-radius: 9px;
+            margin-top: 7px;
+        }
+
+        .info-note-icon {
+            font-size: 19px;
+        }
+
+        .info-note p {
+            color: #52715c;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 13px;
+            margin-top: 28px;
+        }
+
+        .submit-btn {
+            flex: 1;
+            min-height: 50px;
+            border: none;
+            border-radius: 8px;
+            background: #21834d;
+            color: white;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .submit-btn:hover {
+            background: #17683b;
+            transform: translateY(-1px);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 20px;
+            min-height: 50px;
+            border: 1px solid #dce7de;
+            border-radius: 8px;
+            color: #47634e;
+            background: white;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .page-footer {
+            text-align: center;
+            color: #94a198;
+            font-size: 11px;
+            padding: 25px 10px;
+        }
+
+        @media (max-width: 850px) {
+            .sidebar {
+                width: 230px;
+                min-width: 230px;
+            }
+
+            .page-content {
+                padding: 25px 20px;
+            }
+
+            .topbar {
+                padding: 15px 20px;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .dashboard {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 100%;
+                min-height: auto;
+                padding: 18px;
+            }
+
+            .nav-links {
+                flex-direction: row;
+                overflow-x: auto;
+                gap: 7px;
+                padding-bottom: 8px;
+            }
+
+            .nav-links a {
+                white-space: nowrap;
+                flex-shrink: 0;
+            }
+
+            .sidebar-bottom {
+                margin-top: 12px;
+                padding-top: 10px;
+            }
+
+            .topbar {
+                min-height: 65px;
+                padding: 12px 15px;
+            }
+
+            .topbar-tagline {
+                font-size: 10px;
+            }
+
+            .user-info {
+                display: none;
+            }
+
+            .page-content {
+                padding: 22px 13px;
+            }
+
+            .page-heading h1 {
+                font-size: 23px;
+            }
+
+            .form-card {
+                padding: 20px 16px;
+            }
+
+            .form-grid,
+            .phone-row {
+                grid-template-columns: 1fr;
+            }
+
+            .form-actions {
+                flex-direction: column;
+            }
+
+            .back-btn {
+                min-height: 45px;
+            }
+
+            .popup-container {
+                top: 12px;
+                right: 12px;
+                width: calc(100% - 24px);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    {% include 'operator_sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div class="topbar-tagline">
+                Quality Milk • Happy Farmers • Healthy Village
+            </div>
+
+            <a class="user-profile operator-profile-link"
+               href="{{ url_for('operator_profile') }}">
+                <div class="avatar operator-profile-avatar">👤</div>
+
+                <div class="user-info">
+                    <strong>{{ current_user.username }}</strong>
+                    <span>Operator Account</span>
+                </div>
+            </a>
+
+        </header>
+
+        <section class="page-content">
+
+            <div class="page-heading">
+                <div class="eyebrow">OPERATOR MANAGEMENT</div>
+                <h1>Add New Farmer</h1>
+                <p>
+                    Register a farmer and create their login account
+                    for the milk collection centre.
+                </p>
+            </div>
+
+            <div class="form-card">
+
+                <div class="form-heading">
+                    <div class="heading-icon">👨‍🌾</div>
+                    <div>
+                        <h2>Register New Farmer</h2>
+                        <p>
+                            Enter the farmer's personal information
+                            and login details below.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- POPUP NOTIFICATIONS -->
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% for category, message in messages %}
+
+                        {% set is_error = category == 'error' or category == 'danger' %}
+
+                        <div class="popup-container">
+                            <div class="popup-message {% if is_error %}error{% endif %}"
+                                 role="alert">
+
+                                <div class="popup-icon">
+                                    {% if is_error %}✕{% else %}✓{% endif %}
+                                </div>
+
+                                <div class="popup-text">
+                                    <strong>
+                                        {% if is_error %}
+                                            Registration Failed
+                                        {% else %}
+                                            Farmer Added Successfully!
+                                        {% endif %}
+                                    </strong>
+                                    <p>{{ message }}</p>
+                                </div>
+
+                                <button type="button"
+                                        class="popup-close"
+                                        aria-label="Close notification">
+                                    &times;
+                                </button>
+
+                            </div>
+                        </div>
+
+                    {% endfor %}
+                {% endwith %}
+
+                <form method="POST"
+                      autocomplete="off"
+                      id="farmerForm">
+
+                    <!-- FARMER INFORMATION -->
+
+                    <h3 class="section-title">
+                        <span class="section-number">1</span>
+                        Farmer Information
+                    </h3>
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+
+                            <label for="name">
+                                Farmer Name <span class="required">*</span>
+                            </label>
+
+                            <input type="text"
+                                   id="name"
+                                   name="name"
+                                   value="{{ form_values.name }}"
+                                   placeholder="Enter full farmer name"
+                                   pattern="^[A-Za-z ]+$"
+                                   title="Invalid farmer name! Please use letters and spaces only."
+                                   aria-describedby="name-check-message"
+                                   autocomplete="off"
+                                   required>
+
+                            <span id="name-check-message"
+                                  class="name-check-message"
+                                  aria-live="polite"></span>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label for="village">
+                                Address <span class="required">*</span>
+                            </label>
+
+                            <input type="text"
+                                   id="village"
+                                   name="village"
+                                   value="{{ form_values.village }}"
+                                   placeholder="Enter address"
+                                   autocomplete="off"
+                                   required>
+
+                            <span id="village-validation-message"
+                                  class="name-check-message"
+                                  aria-live="polite"></span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+
+                            <label for="mobile">
+                                Mobile Number <span class="required">*</span>
+                            </label>
+
+                            <div class="phone-row">
+
+                                <select name="country_code"
+                                        id="country_code"
+                                        required>
+
+                                    <option value="+91" data-length="10"
+                                            {% if form_values.country_code == "+91" %}selected{% endif %}>
+                                        India (+91)
+                                    </option>
+
+                                    <option value="+1" data-length="10"
+                                            {% if form_values.country_code == "+1" %}selected{% endif %}>
+                                        USA / Canada (+1)
+                                    </option>
+
+                                    <option value="+44" data-length="10"
+                                            {% if form_values.country_code == "+44" %}selected{% endif %}>
+                                        United Kingdom (+44)
+                                    </option>
+
+                                    <option value="+61" data-length="9"
+                                            {% if form_values.country_code == "+61" %}selected{% endif %}>
+                                        Australia (+61)
+                                    </option>
+
+                                    <option value="+971" data-length="9"
+                                            {% if form_values.country_code == "+971" %}selected{% endif %}>
+                                        UAE (+971)
+                                    </option>
+
+                                </select>
+
+                                <input type="tel"
+                                       id="mobile"
+                                       name="mobile"
+                                       value="{{ form_values.mobile }}"
+                                       placeholder="Enter 10 digits"
+                                       inputmode="numeric"
+                                       autocomplete="off"
+                                       required>
+
+                            </div>
+
+                            <span class="form-hint">
+                                Select the country code and enter the required number of digits.
+                            </span>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label for="email">
+                                Email Address <span class="required">*</span>
+                            </label>
+
+                            <input type="email"
+                                   id="email"
+                                   name="email"
+                                   value="{{ form_values.email }}"
+                                   placeholder="Enter farmer's email address"
+                                   autocomplete="off"
+                                   maxlength="254"
+                                   required>
+
+                            <span class="form-hint">
+                                Enter a valid email address.
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <!-- LOGIN INFORMATION -->
+
+                    <h3 class="section-title">
+                        <span class="section-number">2</span>
+                        Farmer Login Information
+                    </h3>
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+
+                            <label for="username">
+                                Username <span class="required">*</span>
+                            </label>
+
+                            <input type="text"
+                                   id="username"
+                                   name="username"
+                                   value="{{ form_values.username }}"
+                                   placeholder="Example: rajat_123"
+                                   pattern="^[a-z][a-z0-9_]*$"
+                                   title="Invalid username! Use lowercase letters, numbers, and underscores only, beginning with a lowercase letter."
+                                   autocapitalize="none"
+                                   aria-describedby="username-validation-message"
+                                   autocomplete="off"
+                                   required>
+
+                            <span id="username-validation-message"
+                                  class="name-check-message"
+                                  aria-live="polite"></span>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label for="password">
+                                Password <span class="required">*</span>
+                            </label>
+
+                            <div class="password-field">
+
+                                <input type="password"
+                                       id="password"
+                                       name="password"
+                                       placeholder="Create a password"
+                                       minlength="8"
+                                       autocomplete="new-password"
+                                       required>
+
+                                <button type="button"
+                                        class="toggle-password"
+                                        data-target="password"
+                                        aria-label="Show password">
+                                    👁
+                                </button>
+
+                            </div>
+
+                            <span class="form-hint">
+                                Password must contain at least 8 characters.
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+
+                            <label for="confirm_password">
+                                Confirm Password <span class="required">*</span>
+                            </label>
+
+                            <div class="password-field">
+
+                                <input type="password"
+                                       id="confirm_password"
+                                       name="confirm_password"
+                                       placeholder="Re-enter password"
+                                       minlength="8"
+                                       autocomplete="new-password"
+                                       required>
+
+                                <button type="button"
+                                        class="toggle-password"
+                                        data-target="confirm_password"
+                                        aria-label="Show confirmation password">
+                                    👁
+                                </button>
+
+                            </div>
+
+                            <span id="password-match-message"
+                                  class="password-match-message"
+                                  aria-live="polite"></span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="info-note">
+                        <span class="info-note-icon">ℹ️</span>
+                        <p>
+                            Please verify the farmer's name, mobile number
+                            and email address before creating the account.
+                            The farmer can use the username and password
+                            to access their account.
+                        </p>
+                    </div>
+
+                    <div class="form-actions">
+
+                        <button type="submit"
+                                class="submit-btn"
+                                id="submitButton">
+                            + Create Farmer Account
+                        </button>
+
+
+                    </div>
+
+                </form>
+
+            </div>
+
+            <div class="page-footer">
+                © Village Milk Collection & Payment System
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<script>
+
+    // POPUP NOTIFICATIONS
+
+    document.querySelectorAll(".popup-message").forEach(function(popup) {
+
+        const closeButton = popup.querySelector(".popup-close");
+
+        function closePopup() {
+
+            popup.classList.add("hide");
+
+            setTimeout(function() {
+                const container = popup.closest(".popup-container");
+
+                if (container) {
+                    container.remove();
+                }
+            }, 350);
+        }
+
+        closeButton.addEventListener("click", closePopup);
+
+        setTimeout(closePopup, 4000);
+    });
+
+
+    // MOBILE NUMBER VALIDATION
+
+    const countrySelect = document.getElementById("country_code");
+    const mobileInput = document.getElementById("mobile");
+
+    function updateMobileLength() {
+
+        const selectedOption =
+            countrySelect.options[countrySelect.selectedIndex];
+
+        const length = Number(selectedOption.dataset.length);
+
+        mobileInput.value = "";
+        mobileInput.maxLength = length;
+        mobileInput.minLength = length;
+        mobileInput.pattern = "[0-9]{" + length + "}";
+        mobileInput.placeholder = "Enter " + length + " digits";
+    }
+
+    countrySelect.addEventListener("change", updateMobileLength);
+
+    mobileInput.addEventListener("input", function() {
+        this.value = this.value.replace(/[^0-9]/g, "");
+    });
+
+    updateMobileLength();
+
+
+    // LETTERS AND SPACES ONLY
+
+    function restrictLettersOnly(input, messageElement) {
+
+        input.addEventListener("input", function() {
+
+            const originalValue = this.value;
+
+            this.value = originalValue.replace(/[^\p{L} ]/gu, "");
+
+            if (originalValue !== this.value) {
+
+                messageElement.textContent =
+                    "Use letters and spaces only.";
+
+                messageElement.style.color = "#dc2626";
+
+            } else {
+
+                messageElement.textContent = "";
+                messageElement.style.color = "";
+            }
+        });
+    }
+
+    restrictLettersOnly(
+        document.getElementById("village"),
+        document.getElementById("village-validation-message")
+    );
+
+    // PASSWORD SHOW / HIDE
+
+    document.querySelectorAll(".toggle-password").forEach(function(button) {
+
+        button.addEventListener("click", function() {
+
+            const targetId = this.dataset.target;
+            const input = document.getElementById(targetId);
+
+            if (input.type === "password") {
+
+                input.type = "text";
+                this.textContent = "🙈";
+                this.setAttribute("aria-label", "Hide password");
+
+            } else {
+
+                input.type = "password";
+                this.textContent = "👁";
+                this.setAttribute("aria-label", "Show password");
+            }
+        });
+    });
+
+
+    // PASSWORD MATCH VALIDATION
+
+    const passwordInput = document.getElementById("password");
+
+    const confirmPasswordInput =
+        document.getElementById("confirm_password");
+
+    const passwordMatchMessage =
+        document.getElementById("password-match-message");
+
+    function checkPasswordMatch() {
+
+        const password = passwordInput.value;
+        const confirmPassword = confirmPasswordInput.value;
+
+        if (!confirmPassword) {
+
+            passwordMatchMessage.textContent = "";
+            confirmPasswordInput.setCustomValidity("");
+            return true;
+        }
+
+        if (password === confirmPassword) {
+
+            passwordMatchMessage.textContent = "Passwords match.";
+            passwordMatchMessage.style.color = "#16A34A";
+
+            confirmPasswordInput.setCustomValidity("");
+            return true;
+
+        } else {
+
+            passwordMatchMessage.textContent = "Passwords do not match.";
+            passwordMatchMessage.style.color = "#dc2626";
+
+            confirmPasswordInput.setCustomValidity(
+                "Passwords do not match."
+            );
+
+            return false;
+        }
+    }
+
+    passwordInput.addEventListener("input", checkPasswordMatch);
+    confirmPasswordInput.addEventListener("input", checkPasswordMatch);
+
+
+    // FARMER NAME VALIDATION
+
+    const farmerNameInput = document.getElementById("name");
+
+    const nameMessage =
+        document.getElementById("name-check-message");
+
+    const farmerNamePattern = /^[A-Za-z ]+$/;
+    const farmerNameValidationMessage =
+        "Invalid farmer name! Please use letters and spaces only.";
+
+    function validateFarmerName() {
+        const valid =
+            !farmerNameInput.value
+            || farmerNamePattern.test(farmerNameInput.value);
+
+        if (!valid) {
+            nameMessage.textContent = farmerNameValidationMessage;
+            nameMessage.style.color = "#dc2626";
+            farmerNameInput.classList.add("validation-invalid");
+            return false;
+        }
+
+        farmerNameInput.classList.remove("validation-invalid");
+        nameMessage.textContent = "";
+        nameMessage.style.color = "";
+        return true;
+    }
+
+    farmerNameInput.addEventListener("input", validateFarmerName);
+
+
+    // LIVE USERNAME CHECK
+
+    const usernameInput = document.getElementById("username");
+
+    const usernameMessage =
+        document.getElementById("username-validation-message");
+    const usernamePattern = /^[a-z][a-z0-9_]*$/;
+    const usernameValidationMessage =
+        "Invalid username! Use lowercase letters, numbers, and underscores only, beginning with a lowercase letter.";
+    const usernameDuplicateMessage =
+        "Username already exists! Please choose another username.";
+
+    const farmerForm = document.getElementById("farmerForm");
+
+    const submitButton = document.getElementById("submitButton");
+
+    let usernameCheckTimer;
+    let usernameRequestNumber = 0;
+    let usernameAvailable = null;
+    let usernameCheckPending = false;
+
+    function setUsernameMessage(message, type) {
+
+        usernameMessage.textContent = message;
+
+        usernameInput.classList.remove(
+            "validation-invalid",
+            "validation-valid"
+        );
+
+        if (type === "error") {
+
+            usernameMessage.style.color = "#dc2626";
+
+            usernameInput.classList.add("validation-invalid");
+
+        } else if (type === "success") {
+
+            usernameMessage.style.color = "#16A34A";
+
+            usernameInput.classList.add("validation-valid");
+
+        } else {
+
+            usernameMessage.style.color = "#64748B";
+        }
+    }
+
+    async function checkUsernameAvailability(username) {
+
+        const requestNumber = ++usernameRequestNumber;
+
+        usernameCheckPending = true;
+        usernameAvailable = null;
+
+        setUsernameMessage("Checking username...", "normal");
+
+        try {
+
+            const response = await fetch(
+                `/check-username?username=${encodeURIComponent(username)}`
+            );
+
+            if (!response.ok) {
+                throw new Error("Username check failed");
+            }
+
+            const result = await response.json();
+
+            if (requestNumber !== usernameRequestNumber) {
+                return null;
+            }
+
+            if (result.exists) {
+
+                usernameAvailable = false;
+
+                setUsernameMessage(
+                    usernameDuplicateMessage,
+                    "error"
+                );
+
+            } else {
+
+                usernameAvailable = true;
+
+                setUsernameMessage(
+                    "Username is available.",
+                    "success"
+                );
+            }
+
+            return usernameAvailable;
+
+        } catch (error) {
+
+            if (requestNumber !== usernameRequestNumber) {
+                return null;
+            }
+
+            usernameAvailable = null;
+
+            setUsernameMessage(
+                "Unable to check username. Please try again.",
+                "error"
+            );
+
+            return null;
+
+        } finally {
+
+            if (requestNumber === usernameRequestNumber) {
+                usernameCheckPending = false;
+            }
+        }
+    }
+
+
+    usernameInput.addEventListener("input", function() {
+
+        clearTimeout(usernameCheckTimer);
+
+        const username = this.value;
+
+        // Invalidate previous result
+        usernameRequestNumber++;
+        usernameAvailable = null;
+        usernameCheckPending = false;
+
+        if (username && !usernamePattern.test(username)) {
+            setUsernameMessage(usernameValidationMessage, "error");
+            return;
+        }
+
+        if (!username) {
+
+            setUsernameMessage("", "normal");
+            return;
+        }
+
+        setUsernameMessage("Waiting to check username...", "normal");
+
+        usernameCheckTimer = setTimeout(function() {
+            checkUsernameAvailability(username);
+        }, 400);
+    });
+
+
+    usernameInput.addEventListener("blur", function() {
+
+        clearTimeout(usernameCheckTimer);
+
+        const username = this.value;
+
+        if (username && usernamePattern.test(username)) {
+            checkUsernameAvailability(username);
+        }
+    });
+
+
+    // FINAL FORM SUBMISSION VALIDATION
+
+    let submittingForm = false;
+
+    farmerForm.addEventListener("submit", async function(event) {
+
+        if (submittingForm) {
+            return;
+        }
+
+        event.preventDefault();
+
+        checkPasswordMatch();
+
+        if (!validateFarmerName()) {
+            farmerNameInput.focus();
+            return;
+        }
+
+        if (!farmerForm.checkValidity()) {
+            farmerForm.reportValidity();
+            return;
+        }
+
+        const username = usernameInput.value;
+
+        if (!usernamePattern.test(username)) {
+
+            setUsernameMessage(usernameValidationMessage, "error");
+
+            usernameInput.focus();
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Checking username...";
+
+        clearTimeout(usernameCheckTimer);
+
+        const available = await checkUsernameAvailability(username);
+
+        // Do not submit if the username check failed or it is taken.
+        if (available !== true) {
+
+            submitButton.disabled = false;
+            submitButton.textContent = "+ Create Farmer Account";
+
+            usernameInput.focus();
+            return;
+        }
+
+        // Make sure username was not changed during the request.
+        if (usernameInput.value !== username) {
+
+            submitButton.disabled = false;
+            submitButton.textContent = "+ Create Farmer Account";
+
+            return;
+        }
+
+        submittingForm = true;
+
+        submitButton.textContent = "Creating Farmer Account...";
+
+        // Submit after successful availability check.
+        farmerForm.submit();
+    });
+
+</script>
+
+</body>
+</html>

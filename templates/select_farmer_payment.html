@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Farmer Payment | Secretary Portal</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', Arial, sans-serif;
+            background: #f3f7f3;
+            color: #26352b;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .main-area {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            min-height: 78px;
+            padding: 15px 35px;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid #e8eee8;
+            background: white;
+        }
+
+        .topbar-title {
+            color: #174c35;
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .topbar-subtitle {
+            margin-top: 5px;
+            color: #89968d;
+            font-size: 11px;
+        }
+
+        .content {
+            max-width: 1100px;
+            margin: auto;
+            padding: 32px 35px;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .page-heading h1 {
+            margin: 0 0 8px;
+            color: #174c35;
+            font-size: 27px;
+        }
+
+        .page-heading p {
+            margin: 0;
+            color: #7b8980;
+            font-size: 13px;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 18px;
+            color: #17643a;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .payment-card {
+            padding: 27px;
+            border: 1px solid #e6ece5;
+            border-radius: 15px;
+            background: white;
+            box-shadow: 0 5px 18px rgba(30, 70, 45, 0.045);
+        }
+
+        .payment-card h2 {
+            margin: 0 0 8px;
+            color: #174c35;
+            font-size: 18px;
+        }
+
+        .card-description {
+            margin: 0 0 20px;
+            color: #89968d;
+            font-size: 12px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0 22px;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            display: block;
+            margin: 18px 0 8px;
+            color: #354b3d;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        select,
+        input {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #d6e0d6;
+            border-radius: 8px;
+            background: #fbfdfb;
+            color: #26352b;
+            font: inherit;
+            font-size: 13px;
+        }
+
+        select:focus,
+        input:focus {
+            outline: none;
+            border-color: #25834e;
+            box-shadow: 0 0 0 3px rgba(37, 131, 78, 0.1);
+        }
+
+        .submit-btn {
+            margin-top: 25px;
+            padding: 13px 24px;
+            border: 0;
+            border-radius: 8px;
+            background: #25834e;
+            color: white;
+            cursor: pointer;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .submit-btn:hover {
+            background: #17643a;
+        }
+
+        .empty-state {
+            padding: 22px;
+            border: 1px solid #e6ece5;
+            border-radius: 10px;
+            background: #f7faf6;
+            color: #526357;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .flash-message {
+            margin-bottom: 17px;
+            padding: 14px 17px;
+            border: 1px solid #c8e7d0;
+            border-radius: 9px;
+            background: #e5f5e9;
+            color: #23643b;
+            font-size: 13px;
+        }
+
+        @media (max-width: 850px) {
+            .content {
+                padding: 25px 20px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .topbar {
+                padding: 15px;
+            }
+
+            .page-heading h1 {
+                font-size: 22px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .full-width {
+                grid-column: auto;
+            }
+
+            .payment-card {
+                padding: 18px;
+            }
+
+            .submit-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+    {% include 'secretary_sidebar.html' %}
+
+    <div class="main-area">
+        <header class="topbar">
+            <div>
+                <div class="topbar-title">Secretary Portal</div>
+                <div class="topbar-subtitle">{{ dairy.dairy_name }}</div>
+            </div>
+        </header>
+
+        <main class="content">
+            <a class="back-link"
+               href="{{ url_for('record_farmer_payment', dairy_id=dairy.dairy_id) }}">
+                ← Back to payment targets
+            </a>
+
+            <div class="page-heading">
+                <h1>Record Farmer Payment</h1>
+                <p>Select a farmer with an outstanding finalized statement.</p>
+            </div>
+
+            {% with messages = get_flashed_messages() %}
+                {% for message in messages %}
+                    <div class="flash-message" role="status">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            <section class="payment-card">
+                <h2>{{ dairy.dairy_name }}</h2>
+                <p class="card-description">Choose a farmer and the statement to pay.</p>
+
+                {% if farmers %}
+                <form method="POST"
+                      action="{{ url_for('record_farmer_payment') }}"
+                      id="farmerPaymentForm">
+                    <input type="hidden" name="dairy_id" value="{{ dairy.dairy_id }}">
+                    <input type="hidden" name="payment_scope" value="farmer">
+
+                    <div class="form-grid">
+                        <div class="full-width">
+                            <label for="farmerId">Farmer with pending payment</label>
+                            <select id="farmerId" required>
+                                <option value="">Select Farmer</option>
+                                {% for farmer in farmers %}
+                                <option value="{{ farmer.farmer_id }}">
+                                    {{ farmer.dairy_farmer_no }} — {{ farmer.farmer_name }}
+                                    · ₹{{ "%.2f"|format(farmer.remaining) }} pending
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="full-width">
+                            <label for="statementId">Payment Statement</label>
+                            <select id="statementId" name="statement_id" required disabled>
+                                <option value="">Select a farmer first</option>
+                                {% for statement in statements %}
+                                    {% if statement.status == 'Finalized' and statement.remaining > 0 %}
+                                    <option value="{{ statement.statement_id }}"
+                                            data-farmer-id="{{ statement.farmer_id }}"
+                                            data-remaining="{{ '%.2f'|format(statement.remaining) }}">
+                                        STMT-{{ statement.statement_id }}
+                                        · {{ statement.period_start.strftime('%d-%m-%Y') }} to
+                                        {{ statement.period_end.strftime('%d-%m-%Y') }}
+                                        · Remaining ₹{{ "%.2f"|format(statement.remaining) }}
+                                    </option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="amountPaid">Payment Amount (₹)</label>
+                            <input type="number"
+                                   id="amountPaid"
+                                   name="amount_paid"
+                                   min="0.01"
+                                   step="0.01"
+                                   placeholder="Select a statement first"
+                                   required
+                                   disabled>
+                        </div>
+
+                        <div>
+                            <label for="paymentMethod">Payment Method</label>
+                            <select id="paymentMethod" name="payment_method" required>
+                                <option value="">Select Method</option>
+                                {% for method in payment_methods %}
+                                <option value="{{ method }}">{{ method }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="submit-btn">Record Farmer Payment</button>
+                </form>
+                {% else %}
+                <div class="empty-state">
+                    No farmers currently have an unpaid finalized statement for this dairy.
+                    Finalize a payment statement before recording a farmer payment.
+                </div>
+                {% endif %}
+            </section>
+        </main>
+    </div>
+</div>
+
+<script>
+    const farmerSelect = document.getElementById("farmerId");
+    const statementSelect = document.getElementById("statementId");
+    const amountInput = document.getElementById("amountPaid");
+
+    if (farmerSelect) {
+        function updateSelectedStatement() {
+            const selectedOption = statementSelect.selectedOptions[0];
+            const remaining = selectedOption.dataset.remaining || "";
+            amountInput.value = remaining;
+            amountInput.max = remaining;
+            amountInput.disabled = !remaining;
+        }
+
+        farmerSelect.addEventListener("change", function () {
+            const farmerId = farmerSelect.value;
+            statementSelect.value = "";
+            amountInput.value = "";
+            amountInput.removeAttribute("max");
+            statementSelect.disabled = !farmerId;
+
+            Array.from(statementSelect.options).forEach(function (option) {
+                option.hidden = option.value !== "" &&
+                    option.dataset.farmerId !== farmerId;
+            });
+
+            const availableStatements = Array.from(statementSelect.options).filter(
+                function (option) {
+                    return option.value &&
+                        option.dataset.farmerId === farmerId;
+                }
+            );
+
+            if (availableStatements.length === 1) {
+                statementSelect.value = availableStatements[0].value;
+                updateSelectedStatement();
+            }
+        });
+
+        statementSelect.addEventListener("change", updateSelectedStatement);
+    }
+</script>
+</body>
+</html>

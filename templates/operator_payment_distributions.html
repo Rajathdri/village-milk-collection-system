@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <title>Farmer Payments | Operator Portal</title>
+    <style>
+        .distribution-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 28px;
+        }
+
+        .distribution-page-heading {
+            margin: 0 0 26px;
+        }
+
+        .distribution-breadcrumb {
+            display: block;
+            margin-bottom: 12px;
+            color: var(--app-accent-secondary);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+        }
+
+        .distribution-page-heading h1 {
+            margin: 0 0 8px;
+            font-size: clamp(1.65rem, 3vw, 2.25rem);
+            line-height: 1.2;
+        }
+
+        .distribution-page-heading p {
+            max-width: 760px;
+            margin: 0;
+            color: var(--app-muted);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .distribution-card {
+            padding: 22px;
+            border: 1px solid var(--app-border);
+            border-radius: 14px;
+            background: var(--app-card);
+        }
+
+        .distribution-card h2 {
+            margin: 0 0 18px;
+            color: var(--app-text);
+            font-size: 18px;
+        }
+
+        .distribution-table-wrap {
+            overflow-x: auto;
+        }
+
+        .distribution-table {
+            width: 100%;
+            min-width: 880px;
+            border-collapse: collapse;
+            color: var(--app-text);
+            font-size: 13px;
+        }
+
+        .distribution-table th,
+        .distribution-table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--app-border);
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .distribution-table th {
+            color: var(--app-muted);
+            font-size: 11px;
+        }
+
+        .distribution-table tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .distribution-form {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .distribution-form select,
+        .distribution-form button {
+            min-height: 38px;
+            padding: 7px 10px;
+            border: 1px solid var(--app-border);
+            border-radius: 7px;
+            font: inherit;
+            font-size: 12px;
+        }
+
+        .distribution-form select {
+            background: var(--app-header);
+            color: var(--app-text);
+        }
+
+        .distribution-form button {
+            border: 0;
+            background: var(--app-accent);
+            color: #fff;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .distribution-empty {
+            padding: 28px;
+            color: var(--app-muted);
+            text-align: center;
+        }
+
+        body.operator-payment-page.dashboard-layout .sidebar-page-toggle {
+            visibility: visible;
+        }
+
+        body.operator-payment-page.dashboard-layout .topbar {
+            padding-left: 74px;
+        }
+
+        body.operator-payment-page.dashboard-layout .topbar-heading p {
+            margin: 4px 0 0;
+            color: var(--app-sidebar-muted);
+            font-size: 12px;
+        }
+
+        @media (max-width: 700px) {
+            .distribution-content {
+                padding: 18px 14px;
+            }
+
+            .distribution-card {
+                padding: 16px 12px;
+            }
+        }
+    </style>
+</head>
+<body class="dashboard-layout dashboard-operator sidebar-collapsed operator-payment-page">
+    {% include 'operator_sidebar.html' %}
+
+    <div class="main-content">
+        <header class="topbar">
+            <div class="topbar-heading">
+                <h1>Farmer Payments</h1>
+                <p>Village Milk Collection Management</p>
+            </div>
+        </header>
+
+        <main class="distribution-content">
+            <div class="distribution-page-heading">
+                <span class="distribution-breadcrumb">Farmer Payments</span>
+                <h1>Farmer Payments</h1>
+                <p>Review operator transfers and confirm farmer distributions from one organized payment workspace.</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}" role="status">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            <section class="distribution-card">
+                <h2>Operator Transfers</h2>
+                {% if distributions %}
+                <div class="distribution-table-wrap">
+                    <table class="distribution-table">
+                        <thead>
+                            <tr>
+                                <th>Transfer</th>
+                                <th>Dairy</th>
+                                <th>Farmer ID</th>
+                                <th>Farmer</th>
+                                <th>Statement Period</th>
+                                <th>Farmer Amount</th>
+                                <th>Transfer Method</th>
+                                <th>Distribution</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in distributions %}
+                            <tr>
+                                <td>TRF-{{ item.transfer_id }}</td>
+                                <td>{{ item.dairy_name }}</td>
+                                <td>{{ item.dairy_farmer_no }}</td>
+                                <td>{{ item.farmer_name }}</td>
+                                <td>{{ item.period_labels|join(', ') }}</td>
+                                <td>₹{{ "%.2f"|format(item.pending_amount if item.pending else item.amount_allocated) }}</td>
+                                <td>{{ item.transfer_method }}</td>
+                                <td>
+                                    {% if item.pending %}
+                                        <form class="distribution-form"
+                                              method="POST"
+                                              action="{{ url_for('operator_payment_distributions') }}">
+                                            <input type="hidden" name="transfer_id" value="{{ item.transfer_id }}">
+                                            <input type="hidden" name="farmer_id" value="{{ item.farmer_id }}">
+                                            <select name="distribution_method" aria-label="Payment method to farmer" required>
+                                                {% for method in payment_methods %}
+                                                <option value="{{ method }}"
+                                                        {% if method == item.transfer_method %}selected{% endif %}>
+                                                    {{ method }}
+                                                </option>
+                                                {% endfor %}
+                                            </select>
+                                            <button type="submit">Confirm ₹{{ "%.2f"|format(item.pending_amount) }} Paid</button>
+                                        </form>
+                                    {% else %}
+                                        Distributed
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="distribution-empty">No operator transfers found.</div>
+                {% endif %}
+            </section>
+        </main>
+    </div>
+</body>
+</html>

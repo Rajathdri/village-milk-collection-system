@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <title>My Profile | Village Milk Collection System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: var(--app-bg);
+            color: var(--app-text);
+        }
+
+        .topbar {
+            min-height: 76px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            padding: 12px clamp(18px, 5vw, 64px);
+            background: var(--app-header);
+            border-bottom: 1px solid var(--app-border);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 44px;
+            height: 44px;
+            display: grid;
+            place-items: center;
+            border-radius: 12px;
+            background: var(--app-active);
+            font-size: 23px;
+        }
+
+        .brand h2,
+        .brand p {
+            margin: 0;
+        }
+
+        .brand h2 {
+            color: var(--app-text);
+            font-size: 15px;
+            font-weight: 750;
+        }
+
+        .brand p,
+        .portal-label {
+            color: var(--app-muted);
+            font-size: 11px;
+        }
+
+        .brand p {
+            margin-top: 3px;
+        }
+
+        .portal-label {
+            font-weight: 650;
+        }
+
+        .container {
+            width: min(100% - 40px, 900px);
+            margin: 32px auto;
+        }
+
+        .flash-messages {
+            margin-bottom: 18px;
+        }
+
+        .flash-message {
+            padding: 12px 15px;
+            border: 1px solid var(--app-border);
+            border-radius: 10px;
+            background: var(--app-card);
+            color: var(--app-text);
+            font-size: 13px;
+        }
+
+        .flash-message.error {
+            border-color: var(--app-error);
+            background: rgba(220, 38, 38, 0.1);
+            color: var(--app-error);
+        }
+
+        .profile-card {
+            padding: 26px 30px;
+            border: 1px solid var(--app-border);
+            border-radius: 16px;
+            background: var(--app-card);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+        }
+
+        .profile-card h1 {
+            margin: 0 0 8px;
+            color: var(--app-text);
+            font-size: 20px;
+            font-weight: 750;
+        }
+
+        .profile-intro {
+            margin: 0 0 12px;
+            color: var(--app-muted);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .details {
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+        }
+
+        .detail {
+            display: grid;
+            grid-template-columns: minmax(190px, 0.8fr) minmax(0, 1.2fr);
+            align-items: center;
+            gap: 20px;
+            min-width: 0;
+            padding: 15px 12px;
+            border-bottom: 1px solid var(--app-border);
+        }
+
+        .detail.read-only-row {
+            margin: 4px 0;
+            padding: 14px 12px;
+            border: 1px solid rgba(69, 201, 230, 0.5);
+            border-radius: 10px;
+            background: rgba(69, 201, 230, 0.1);
+        }
+
+        .detail:last-child {
+            border-bottom: 0;
+        }
+
+        .field-heading {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            margin: 0;
+            color: var(--app-muted);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .field-icon {
+            display: inline-flex;
+            flex: 0 0 20px;
+            align-items: center;
+            justify-content: center;
+            color: var(--app-accent);
+        }
+
+        .field-icon svg,
+        .read-only-tag svg,
+        .button svg {
+            width: 18px;
+            height: 18px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .detail-value {
+            min-width: 0;
+            min-height: 22px;
+            margin: 0;
+            color: var(--app-text) !important;
+            font-size: 14px;
+            font-weight: 550;
+            line-height: 1.5;
+            text-align: left;
+            overflow-wrap: anywhere;
+        }
+
+        .read-only-heading {
+            flex-wrap: wrap;
+        }
+
+        .read-only-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 8px;
+            border: 1px solid rgba(69, 201, 230, 0.45);
+            border-radius: 999px;
+            color: #9CEBFA;
+            background: rgba(69, 201, 230, 0.12);
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .read-only-tag svg {
+            width: 13px;
+            height: 13px;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .button {
+            min-height: 42px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 0 17px;
+            border: 1px solid transparent;
+            border-radius: 9px;
+            background: var(--app-accent);
+            color: #FFFFFF !important;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none !important;
+            transition: background-color 150ms ease, transform 150ms ease;
+        }
+
+        .button:hover {
+            transform: translateY(-1px);
+            background: var(--app-accent-secondary);
+        }
+
+        .button.secondary {
+            border-color: var(--app-border);
+            background: var(--app-card);
+            color: var(--app-text) !important;
+        }
+
+        .button.secondary:hover {
+            background: var(--app-hover);
+        }
+
+        .button:focus-visible {
+            outline: 2px solid var(--app-accent-secondary);
+            outline-offset: 3px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                width: calc(100% - 24px);
+                margin: 22px auto;
+            }
+
+            .portal-label {
+                display: none;
+            }
+
+            .profile-card {
+                padding: 21px 17px;
+            }
+
+            .detail {
+                grid-template-columns: minmax(112px, 0.75fr) minmax(0, 1.25fr);
+                align-items: start;
+                gap: 12px;
+                padding: 14px 4px;
+            }
+
+            .detail.read-only-row {
+                padding: 12px 10px;
+            }
+
+            .actions {
+                gap: 8px;
+            }
+
+            .button {
+                flex: 1 1 calc(50% - 8px);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .button {
+                transition: none;
+            }
+        }
+    </style>
+</head>
+<body>
+{% include 'authenticated_navigation.html' %}
+
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🐄</div>
+        <div>
+            <h2>Village Milk</h2>
+            <p>Collection System</p>
+        </div>
+    </div>
+    <span class="portal-label">Farmer Portal</span>
+</header>
+
+<main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages" role="status">
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <section class="profile-card" aria-labelledby="profileTitle">
+        <h1 id="profileTitle">Farmer Profile</h1>
+        <p class="profile-intro">Your profile details and dairy assignment</p>
+
+        <div class="details">
+            <div class="detail read-only-row">
+                <div class="field-heading read-only-heading" id="farmer_id_label">
+                    <span class="field-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M7 3h10v18l-5-3-5 3V3Z"/><path d="M10 8h4"/></svg>
+                    </span>
+                    <span>Farmer ID</span>
+                    <span class="read-only-tag">
+                        <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                        Read Only
+                    </span>
+                </div>
+                <p class="detail-value" aria-labelledby="farmer_id_label">{{ farmer.dairy_farmer_no }}</p>
+            </div>
+
+            <div class="detail">
+                <div class="field-heading" id="farmer_name_label">
+                    <span class="field-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>
+                    </span>
+                    Farmer Name
+                </div>
+                <p class="detail-value" aria-labelledby="farmer_name_label">{{ farmer.name or "Not provided" }}</p>
+            </div>
+
+            <div class="detail">
+                <div class="field-heading" id="username_label">
+                    <span class="field-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M16 8v5a2 2 0 1 1-2-2h2"/><path d="M16 8h-4a4 4 0 1 0 4 4"/></svg>
+                    </span>
+                    Username
+                </div>
+                <p class="detail-value" aria-labelledby="username_label">{{ farmer.username or "Not provided" }}</p>
+            </div>
+
+            <div class="detail">
+                <div class="field-heading" id="phone_label">
+                    <span class="field-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a15 15 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>
+                    </span>
+                    Mobile Number
+                </div>
+                <p class="detail-value" aria-labelledby="phone_label">{{ farmer.phone_display }}</p>
+            </div>
+
+            <div class="detail">
+                <div class="field-heading" id="email_label">
+                    <span class="field-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                    </span>
+                    Email Address
+                </div>
+                <p class="detail-value" aria-labelledby="email_label">{{ farmer.email or "Not provided" }}</p>
+            </div>
+
+            <div class="detail">
+                <div class="field-heading" id="dairy_name_label">
+                    <span class="field-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M4 21V5h16v16"/><path d="M8 9h2m4 0h2M8 13h2m4 0h2M10 21v-4h4v4"/></svg>
+                    </span>
+                    Dairy Name
+                </div>
+                <p class="detail-value" aria-labelledby="dairy_name_label">{{ farmer.dairy_name or "Not Assigned" }}</p>
+            </div>
+
+            <div class="detail">
+                <div class="field-heading" id="address_label">
+                    <span class="field-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                    </span>
+                    Address
+                </div>
+                <p class="detail-value" aria-labelledby="address_label">{{ farmer.address or "Not provided" }}</p>
+            </div>
+        </div>
+
+        <div class="actions">
+            <a class="button" href="{{ url_for('edit_farmer_profile') }}">
+                <span aria-hidden="true">✏</span> Edit Profile
+            </a>
+            <a class="button secondary" href="{{ url_for('farmer_dashboard') }}">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h14V9M9 21v-7h6v7"/></svg>
+                Back to Dashboard
+            </a>
+        </div>
+    </section>
+</main>
+</body>
+</html>

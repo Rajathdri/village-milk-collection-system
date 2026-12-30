@@ -10,3 +10,5 @@ Flask-Login
 openpyxl==3.1.5
 python-dotenv==1.2.4
 reportlab==5.1.0
+
+certifi

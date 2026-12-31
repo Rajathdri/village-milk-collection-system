@@ -2778,14 +2778,14 @@ body .features-section {
 body .image-panel {
     background-image:
         linear-gradient(180deg, rgba(248, 250, 252, 0.22), rgba(248, 250, 252, 0.88)),
-        url("/static/dairy-farm1.jpg") !important;
+        url("/static/dairy-farm1.webp") !important;
     color: var(--app-text) !important;
 }
 
 body .image-section {
     background-image:
         linear-gradient(180deg, rgba(248, 250, 252, 0.22), rgba(248, 250, 252, 0.88)),
-        url("/static/dairy-farm.jpg") !important;
+        url("/static/dairy-farm.webp") !important;
 }
 
 body .image-section .image-content {
@@ -3335,7 +3335,7 @@ body .hero {
     background-color: #351321 !important;
     background-image:
         linear-gradient(105deg, rgba(43, 13, 25, 0.97), rgba(43, 13, 25, 0.77) 62%, rgba(43, 13, 25, 0.4)),
-        url("dairy-farm.jpg") !important;
+        url("dairy-farm.webp") !important;
     background-size: cover !important;
     background-position: center !important;
     border-color: var(--app-border) !important;
@@ -3350,19 +3350,19 @@ body .image-panel {
 body.login-operator .image-panel {
     background-image:
         linear-gradient(145deg, rgba(33, 9, 19, 0.18), rgba(33, 9, 19, 0.84)),
-        url("/static/dairy-farm.jpg") !important;
+        url("/static/dairy-farm.webp") !important;
 }
 
 body.login-farmer .image-panel {
     background-image:
         linear-gradient(145deg, rgba(33, 9, 19, 0.18), rgba(33, 9, 19, 0.84)),
-        url("/static/cow_farmer.jpg") !important;
+        url("/static/cow_farmer.webp") !important;
 }
 
 body.login-secretary .image-panel {
     background-image:
         linear-gradient(145deg, rgba(33, 9, 19, 0.18), rgba(33, 9, 19, 0.84)),
-        url("/static/dairy-farm1.jpg") !important;
+        url("/static/dairy-farm1.webp") !important;
 }
 
 body .image-section {
@@ -3884,7 +3884,7 @@ body .role-number {
 body .hero {
     color: var(--app-text) !important;
     background-color: var(--app-card) !important;
-    background-image: linear-gradient(105deg, rgba(245, 248, 245, 0.97), rgba(245, 248, 245, 0.76) 62%, rgba(245, 248, 245, 0.38)), url("/static/dairy-farm.jpg") !important;
+    background-image: linear-gradient(105deg, rgba(245, 248, 245, 0.97), rgba(245, 248, 245, 0.76) 62%, rgba(245, 248, 245, 0.38)), url("/static/dairy-farm.webp") !important;
     border-color: var(--app-border) !important;
 }
 
@@ -3892,19 +3892,19 @@ body .image-panel,
 body .image-section {
     color: var(--app-text) !important;
     background-color: var(--app-bg) !important;
-    background-image: linear-gradient(145deg, rgba(245, 248, 245, 0.28), rgba(245, 248, 245, 0.9)), url("/static/dairy-farm1.jpg") !important;
+    background-image: linear-gradient(145deg, rgba(245, 248, 245, 0.28), rgba(245, 248, 245, 0.9)), url("/static/dairy-farm1.webp") !important;
 }
 
 body.login-operator .image-panel {
-    background-image: linear-gradient(145deg, rgba(245, 248, 245, 0.25), rgba(245, 248, 245, 0.86)), url("/static/dairy-farm.jpg") !important;
+    background-image: linear-gradient(145deg, rgba(245, 248, 245, 0.25), rgba(245, 248, 245, 0.86)), url("/static/dairy-farm.webp") !important;
 }
 
 body.login-farmer .image-panel {
-    background-image: linear-gradient(145deg, rgba(245, 248, 245, 0.25), rgba(245, 248, 245, 0.86)), url("/static/cow_farmer.jpg") !important;
+    background-image: linear-gradient(145deg, rgba(245, 248, 245, 0.25), rgba(245, 248, 245, 0.86)), url("/static/cow_farmer.webp") !important;
 }
 
 body.login-secretary .image-panel {
-    background-image: linear-gradient(145deg, rgba(245, 248, 245, 0.25), rgba(245, 248, 245, 0.86)), url("/static/dairy-farm1.jpg") !important;
+    background-image: linear-gradient(145deg, rgba(245, 248, 245, 0.25), rgba(245, 248, 245, 0.86)), url("/static/dairy-farm1.webp") !important;
 }
 
 body .image-panel h1,
@@ -4492,7 +4492,7 @@ body .hero {
     background-color: #080D19 !important;
     background-image:
         linear-gradient(100deg, rgba(8, 13, 25, 0.96), rgba(8, 13, 25, 0.86) 55%, rgba(8, 13, 25, 0.66)),
-        url("/static/dairy-farm.jpg") !important;
+        url("/static/dairy-farm.webp") !important;
     border-color: var(--app-border) !important;
 }
 
@@ -4615,25 +4615,25 @@ body .image-section {
     background-color: #101729 !important;
     background-image:
         linear-gradient(135deg, rgba(8, 13, 25, 0.93), rgba(8, 13, 25, 0.68)),
-        url("/static/dairy-farm1.jpg") !important;
+        url("/static/dairy-farm1.webp") !important;
 }
 
 body.login-operator .image-panel {
     background-image:
         linear-gradient(135deg, rgba(8, 13, 25, 0.93), rgba(8, 13, 25, 0.68)),
-        url("/static/dairy-farm.jpg") !important;
+        url("/static/dairy-farm.webp") !important;
 }
 
 body.login-farmer .image-panel {
     background-image:
         linear-gradient(135deg, rgba(8, 13, 25, 0.93), rgba(8, 13, 25, 0.68)),
-        url("/static/cow_farmer.jpg") !important;
+        url("/static/cow_farmer.webp") !important;
 }
 
 body.login-secretary .image-panel {
     background-image:
         linear-gradient(135deg, rgba(8, 13, 25, 0.93), rgba(8, 13, 25, 0.68)),
-        url("/static/dairy-farm1.jpg") !important;
+        url("/static/dairy-farm1.webp") !important;
 }
 
 body .image-panel h1,
@@ -4815,19 +4815,19 @@ body.login-secretary .image-panel {
 body.login-operator .image-panel {
     background-image:
         linear-gradient(135deg, rgba(8, 15, 31, 0.42), rgba(8, 15, 31, 0.82)),
-        url("/static/dairy-farm.jpg") !important;
+        url("/static/dairy-farm.webp") !important;
 }
 
 body.login-farmer .image-panel {
     background-image:
         linear-gradient(135deg, rgba(8, 15, 31, 0.34), rgba(8, 15, 31, 0.78)),
-        url("/static/cow_farmer.jpg") !important;
+        url("/static/cow_farmer.webp") !important;
 }
 
 body.login-secretary .image-panel {
     background-image:
         linear-gradient(135deg, rgba(8, 15, 31, 0.42), rgba(8, 15, 31, 0.82)),
-        url("/static/dairy-farm1.jpg") !important;
+        url("/static/dairy-farm1.webp") !important;
 }
 
 body.login-operator .login-wrapper > .image-panel {

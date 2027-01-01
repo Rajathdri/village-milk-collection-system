@@ -1,0 +1,12 @@
+{% with route_feedback = get_flashed_messages(with_categories=true) %}
+    {% if route_feedback %}
+        <div class="route-feedback" aria-live="polite">
+            {% for category, message in route_feedback %}
+                <div class="route-feedback__item{% if category == 'success' %} is-success{% elif category in ['error', 'danger'] %} is-error{% elif category == 'warning' %} is-warning{% else %} is-info{% endif %}"
+                     role="{% if category in ['error', 'danger'] %}alert{% else %}status{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}

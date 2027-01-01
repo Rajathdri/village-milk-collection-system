@@ -151,7 +151,7 @@ class FarmerManagementPeriodTests(unittest.TestCase):
             with patch.object(
                 application.login_manager,
                 "_user_callback",
-                return_value=application.User(9, "secretary", "secretary"),
+                return_value=application.User(9, "administrator", "administrator"),
             ), patch.object(
                 application,
                 "get_connection",
@@ -189,7 +189,7 @@ class FarmerManagementPeriodTests(unittest.TestCase):
             with patch.object(
                 application.login_manager,
                 "_user_callback",
-                return_value=application.User(9, "secretary", "secretary"),
+                return_value=application.User(9, "administrator", "administrator"),
             ), patch.object(
                 application,
                 "get_connection",

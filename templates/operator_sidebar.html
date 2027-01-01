@@ -124,7 +124,7 @@
     <nav class="nav-links" aria-label="Operator navigation">
         <a href="{{ url_for('operator_dashboard') }}"
            class="{% if request.endpoint == 'operator_dashboard' %}active{% endif %}">
-            <span class="nav-icon">🏠</span>Home
+            <span class="nav-icon">🏠</span>Dashboard
         </a>
         <a href="{{ url_for('operator_profile') }}"
            class="{% if request.endpoint in ['operator_profile', 'edit_operator_profile'] %}active{% endif %}">
@@ -143,12 +143,20 @@
             <span class="nav-icon">🥛</span>Milk Collection
         </a>
         <a href="{{ url_for('daily_report') }}"
-           class="{% if request.endpoint == 'daily_report' %}active{% endif %}">
-            <span class="nav-icon">📊</span>Daily Report
+           class="{% if request.endpoint in ['daily_report', 'cancel_delivery'] %}active{% endif %}">
+            <span class="nav-icon">📊</span>Daily Collection Report
+        </a>
+        <a href="{{ url_for('operator_advance_applications') }}"
+           class="{% if request.endpoint in ['operator_advance_applications', 'operator_advance_application_detail'] %}active{% endif %}">
+            <span class="nav-icon">🧾</span>Advance Applications
         </a>
         <a href="{{ url_for('operator_payment_distributions') }}"
            class="{% if request.endpoint == 'operator_payment_distributions' %}active{% endif %}">
             <span class="nav-icon">💸</span>Farmer Payments
+        </a>
+        <a href="{{ url_for('complaints') }}"
+           class="{% if request.endpoint == 'complaints' %}active{% endif %}">
+            <span class="nav-icon">📝</span>Complaints
         </a>
     </nav>
 

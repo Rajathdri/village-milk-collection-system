@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Logs | Administrator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dashboard-layout dashboard-secretary sidebar-collapsed">
+{% include 'secretary_sidebar.html' %}
+<header class="topbar role-page-header">
+    <div class="role-page-heading">
+        <h1>Audit Logs</h1>
+        <p>Administrator Portal</p>
+    </div>
+</header>
+<main class="main-content" style="padding:30px;">
+    <h1>Audit Logs</h1>
+    <div class="table-container" style="margin-top:20px;overflow-x:auto;">
+        <table>
+            <thead><tr><th>Date/Time</th><th>User ID</th><th>Role</th><th>Action</th><th>Record ID</th><th>Change Information</th></tr></thead>
+            <tbody>
+            {% for log in logs %}
+                <tr>
+                    <td>{{ log.created_at }}</td>
+                    <td>{{ log.user_id or '—' }}</td>
+                    <td>{{ log.user_role or '—' }}</td>
+                    <td>{{ log.action }}</td>
+                    <td>{{ log.related_record_id or '—' }}</td>
+                    <td>{{ log.change_info or '—' }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6">No audit records found.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

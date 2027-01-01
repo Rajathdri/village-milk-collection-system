@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advance Application #{{ application.application_id }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dashboard-layout {% if current_user.role == 'operator' %}dashboard-operator{% else %}dashboard-secretary{% endif %} sidebar-collapsed">
+{% if current_user.role == 'operator' %}
+{% include 'operator_sidebar.html' %}
+{% else %}
+{% include 'secretary_sidebar.html' %}
+{% endif %}
+<header class="topbar role-page-header">
+    <div class="role-page-heading">
+        <h1>Advance Application #{{ application.application_id }}</h1>
+        <p>{{ application.farmer_name }} · {{ application.dairy_name }}</p>
+    </div>
+</header>
+<main class="main-content advance-workspace">
+    {% include '_route_feedback.html' %}
+    <p class="advance-back-link">
+        {% if current_user.role == 'operator' %}
+        <a href="{{ url_for('operator_advance_applications') }}">
+        {% else %}
+        <a href="{{ url_for('administrator_advance_applications', dairy_id=application.dairy_id) }}">
+        {% endif %}
+            ← All applications
+        </a>
+    </p>
+
+    <section class="advance-card">
+        <div class="advance-section-heading">
+            <div>
+                <h2>Application summary</h2>
+                <p>Farmer #{{ application.dairy_farmer_no }} ·
+                    {{ application.created_at.strftime('%d/%m/%Y') }}</p>
+            </div>
+            <span class="status-pill">{{ application.status }}</span>
+        </div>
+        <div class="advance-stat-grid">
+            <div class="advance-stat">
+                <span>Requested</span>
+                <strong>₹{{ "%.2f"|format(application.requested_amount) }}</strong>
+            </div>
+            <div class="advance-stat">
+                <span>Approved</span>
+                <strong>
+                    {% if application.approved_amount is not none %}
+                    ₹{{ "%.2f"|format(application.approved_amount) }}
+                    {% else %}—{% endif %}
+                </strong>
+            </div>
+            <div class="advance-stat">
+                <span>Paid</span>
+                <strong>₹{{ "%.2f"|format(application.paid_amount) }}</strong>
+            </div>
+            <div class="advance-stat">
+                <span>Unpaid approved balance</span>
+                <strong>
+                    {% if application.approved_amount is not none %}
+                    ₹{{ "%.2f"|format(application.approved_amount - application.paid_amount) }}
+                    {% else %}—{% endif %}
+                </strong>
+            </div>
+            <div class="advance-stat">
+                <span>Eligible period</span>
+                <strong>
+                    {{ application.period_start.strftime('%d/%m/%Y') }} –
+                    {{ application.period_end.strftime('%d/%m/%Y') }}
+                </strong>
+            </div>
+            <div class="advance-stat">
+                <span>Accepted delivery days</span>
+                <strong>{{ application.eligible_delivery_days }}</strong>
+            </div>
+            <div class="advance-stat">
+                <span>Eligible earnings</span>
+                <strong>₹{{ "%.2f"|format(application.total_earnings) }}</strong>
+            </div>
+            <div class="advance-stat">
+                <span>Outstanding at application</span>
+                <strong>₹{{ "%.2f"|format(application.outstanding_balance) }}</strong>
+            </div>
+        </div>
+        {% if application.administrator_remarks %}
+        <p class="advance-notice">
+            <strong>Administrator remarks:</strong>
+            {{ application.administrator_remarks }}
+        </p>
+        {% endif %}
+    </section>
+
+    {% if current_user.role == 'administrator' and application.status == 'Pending' %}
+    <section class="advance-card">
+        <h2>Review application</h2>
+        <form method="POST"
+              action="{{ url_for('administrator_decide_advance_application', application_id=application.application_id) }}"
+              class="advance-form">
+            <label>
+                Administrator remarks
+                <textarea name="administrator_remarks" rows="3" maxlength="2000"></textarea>
+            </label>
+            <div class="advance-actions">
+                <button type="submit" name="decision" value="approve" class="primary-btn">
+                    Approve requested amount
+                </button>
+                <button type="submit" name="decision" value="deny" class="danger-btn">
+                    Deny application
+                </button>
+            </div>
+        </form>
+    </section>
+    {% endif %}
+
+    {% if current_user.role == 'administrator' and application.status in ['Approved', 'Partially Paid'] %}
+    <section class="advance-card">
+        <h2>Record advance payment</h2>
+        <p class="advance-notice">
+            Only the amount entered here becomes an advance transaction.
+            Unpaid approved balance:
+            <strong>
+                ₹{{ "%.2f"|format(application.approved_amount - application.paid_amount) }}
+            </strong>
+        </p>
+        {% if application.approved_amount > application.paid_amount %}
+        <form method="POST"
+              action="{{ url_for('administrator_record_advance_application_payment', application_id=application.application_id) }}"
+              class="advance-form">
+            <input type="hidden" name="submission_token" value="{{ payment_token }}">
+            <div class="advance-form-grid">
+                <label>
+                    Actual amount paid (₹)
+                    <input type="number" name="payment_amount" step="0.01" min="0.01"
+                           max="{{ application.approved_amount - application.paid_amount }}"
+                           required>
+                </label>
+                <label>
+                    Payment date
+                    <input type="date" name="payment_date" value="{{ today.isoformat() }}"
+                           max="{{ today.isoformat() }}" required>
+                </label>
+                <label>
+                    Payment method
+                    <select name="payment_method" required>
+                        {% for method in payment_methods %}
+                        <option value="{{ method }}">{{ method }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label>
+                    Transaction/reference number
+                    <input type="text" name="reference_number" maxlength="100">
+                </label>
+            </div>
+            <label>
+                Administrator remarks
+                <textarea name="administrator_remarks" rows="2" maxlength="2000"></textarea>
+            </label>
+            <button type="submit" class="primary-btn">Record payment</button>
+        </form>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="advance-card">
+        <h2>Payment history</h2>
+        {% if payments %}
+        <div class="table-wrap advance-table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        <th>Reference</th>
+                        <th>Recorded by</th>
+                        <th>Remarks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment in payments %}
+                    <tr>
+                        <td>{{ payment.payment_date.strftime('%d/%m/%Y') }}</td>
+                        <td>₹{{ "%.2f"|format(payment.payment_amount) }}</td>
+                        <td>{{ payment.payment_method }}</td>
+                        <td>{{ payment.reference_number or "—" }}</td>
+                        <td>{{ payment.recorded_by }}</td>
+                        <td>{{ payment.administrator_remarks or "—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="advance-empty">No payment has been recorded for this application.</p>
+        {% endif %}
+    </section>
+</main>
+</body>
+</html>

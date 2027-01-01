@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advance Applications | Farmer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dashboard-layout dashboard-farmer sidebar-collapsed">
+{% include 'farmer_sidebar.html' %}
+<header class="topbar role-page-header">
+    <div class="role-page-heading">
+        <h1>Advance Applications</h1>
+        <p>Eligibility, requests and payment history</p>
+    </div>
+</header>
+<main class="main-content advance-workspace">
+    {% include '_route_feedback.html' %}
+
+    <section class="advance-card">
+        <div class="advance-section-heading">
+            <div>
+                <h2>Current eligibility</h2>
+                <p>Based on completed delivery days before today.</p>
+            </div>
+            <span class="advance-period">
+                {{ eligibility_data.period_start.strftime('%d/%m/%Y') }} –
+                {{ eligibility_data.period_end.strftime('%d/%m/%Y') }}
+            </span>
+        </div>
+
+        <div class="advance-stat-grid">
+            <div class="advance-stat">
+                <span>Eligible milk earnings</span>
+                <strong>₹{{ "%.2f"|format(eligibility_data.eligibility.total_earnings) }}</strong>
+            </div>
+            <div class="advance-stat">
+                <span>Average daily earnings</span>
+                <strong>₹{{ "%.2f"|format(eligibility_data.eligibility.average_daily_earnings) }}</strong>
+            </div>
+            <div class="advance-stat">
+                <span>Accepted delivery days</span>
+                <strong>{{ eligibility_data.delivery_days }}</strong>
+            </div>
+            <div class="advance-stat">
+                <span>Outstanding advances</span>
+                <strong>₹{{ "%.2f"|format(eligibility_data.outstanding_balance) }}</strong>
+            </div>
+        </div>
+
+        <div class="advance-formula">
+            Minimum: average daily earnings × {{ eligibility_data.settings.minimum_days_multiplier }}
+            × {{ eligibility_data.settings.minimum_percentage }}%.
+            Maximum: {{ eligibility_data.settings.maximum_percentage }}% of eligible earnings,
+            less the outstanding advance balance.
+            Any unpaid balance is carried forward and deducted from later payment statements.
+        </div>
+
+        {% if eligibility_data.eligibility.eligible %}
+        <div class="advance-range">
+            <span>Eligible range</span>
+            <strong>
+                ₹{{ "%.2f"|format(eligibility_data.eligibility.minimum_amount) }}
+                – ₹{{ "%.2f"|format(eligibility_data.eligibility.maximum_amount) }}
+            </strong>
+        </div>
+        {% else %}
+        <p class="advance-notice advance-notice-warning">
+            {{ eligibility_data.eligibility.reason }}
+        </p>
+        {% endif %}
+
+        {% if active_application %}
+        <p class="advance-notice">
+            You already have an active application. You can apply again after it is
+            cancelled or fully paid.
+        </p>
+        {% elif eligibility_data.eligibility.eligible %}
+        <form method="POST" action="{{ url_for('farmer_apply_for_advance') }}"
+              class="advance-form">
+            <div class="advance-form-grid">
+                <label>
+                    Requested amount (₹)
+                    <input type="number" name="requested_amount" step="0.01"
+                           min="{{ eligibility_data.eligibility.minimum_amount }}"
+                           max="{{ eligibility_data.eligibility.maximum_amount }}"
+                           required>
+                </label>
+            </div>
+            <label class="advance-terms">
+                <input type="checkbox" name="accept_terms" value="yes" required>
+                <span>
+                    I understand that only the amount actually paid is recorded as
+                    an advance. It will be deducted from future milk payment
+                    statements, and any remaining balance will carry into later
+                    periods. The application requires Administrator approval.
+                </span>
+            </label>
+            <button type="submit" class="primary-btn">Apply for Advance</button>
+        </form>
+        {% endif %}
+    </section>
+
+    <section class="advance-card">
+        <div class="advance-section-heading">
+            <div>
+                <h2>Application history</h2>
+                <p>Review decisions, amounts paid and unpaid balances.</p>
+            </div>
+        </div>
+        {% if applications %}
+        <div class="table-wrap advance-table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Applied</th>
+                        <th>Requested</th>
+                        <th>Approved</th>
+                        <th>Paid</th>
+                        <th>Unpaid</th>
+                        <th>Status</th>
+                        <th>Administrator remarks</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for application in applications %}
+                    <tr>
+                        <td>{{ application.created_at.strftime('%d/%m/%Y') }}</td>
+                        <td>₹{{ "%.2f"|format(application.requested_amount) }}</td>
+                        <td>
+                            {% if application.approved_amount is not none %}
+                            ₹{{ "%.2f"|format(application.approved_amount) }}
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>₹{{ "%.2f"|format(application.paid_amount) }}</td>
+                        <td>
+                            {% if application.approved_amount is not none %}
+                            ₹{{ "%.2f"|format(application.approved_amount - application.paid_amount) }}
+                            {% else %}—{% endif %}
+                        </td>
+                        <td><span class="status-pill">{{ application.status }}</span></td>
+                        <td>{{ application.administrator_remarks or "—" }}</td>
+                        <td>
+                            {% if application.status == 'Pending' %}
+                            <form method="POST"
+                                  action="{{ url_for('farmer_cancel_advance_application', application_id=application.application_id) }}">
+                                <button type="submit" class="secondary-btn">Cancel</button>
+                            </form>
+                            {% else %}—{% endif %}
+                        </td>
+                    </tr>
+                    {% if payments_by_application[application.application_id] %}
+                    <tr class="advance-payment-row">
+                        <td colspan="8">
+                            <strong>Recorded payments:</strong>
+                            {% for payment in payments_by_application[application.application_id] %}
+                            <span>
+                                ₹{{ "%.2f"|format(payment.payment_amount) }}
+                                on {{ payment.payment_date.strftime('%d/%m/%Y') }}
+                                · {{ payment.payment_method }}
+                                {% if payment.reference_number %}· Ref {{ payment.reference_number }}{% endif %}
+                            </span>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="advance-empty">You have not submitted an advance application.</p>
+        {% endif %}
+    </section>
+</main>
+</body>
+</html>

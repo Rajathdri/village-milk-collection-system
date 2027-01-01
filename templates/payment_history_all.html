@@ -133,10 +133,10 @@
     <div class="main-area">
         <header class="topbar"><h1>All Payment History</h1></header>
         <main class="page-content">
+            {% include '_route_feedback.html' %}
             <section class="page-heading">
                 <div>
                     <h2>Payment Records</h2>
-                    <p>Historical statements are listed in period order.</p>
                 </div>
                 {% if current_user.role == 'farmer' %}
                     <a class="button secondary" href="{{ url_for('my_payment_history') }}">Payment History</a>
@@ -147,7 +147,7 @@
 
             <form class="filter-card" method="GET" action="{{ url_for('all_payment_history') }}">
                 <div class="filter-grid">
-                    {% if current_user.role == 'secretary' %}
+                    {% if current_user.role == 'administrator' %}
                     <div>
                         <label for="dairy_id">Dairy</label>
                         <select id="dairy_id" name="dairy_id">

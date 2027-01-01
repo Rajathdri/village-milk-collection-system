@@ -1,4 +1,4 @@
-﻿
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -607,6 +607,7 @@
     </header>
 
     <main class="content-container">
+        {% include '_route_feedback.html' %}
 
         <!-- HERO -->
 
@@ -791,15 +792,45 @@
 
         <div class="notification-box">
 
-            <div class="notification-icon">🥛</div>
+            <div class="notification-icon">
+                {% if notification.notification_type and notification.notification_type.startswith('advance') %}
+                💵
+                {% else %}
+                🥛
+                {% endif %}
+            </div>
 
-            <h2>Milk Delivery Recorded!</h2>
+            <h2>
+                {% if notification.notification_type == 'advance_application_submitted' %}
+                    Advance Application Submitted
+                {% elif notification.notification_type == 'advance_application_approved' %}
+                    Advance Application Approved
+                {% elif notification.notification_type == 'advance_application_denied' %}
+                    Advance Application Update
+                {% elif notification.notification_type == 'advance_payment_recorded' %}
+                    Advance Payment Recorded
+                {% elif notification.notification_type == 'advance_application_cancelled' %}
+                    Advance Application Cancelled
+                {% elif notification.notification_type == 'advance' %}
+                    Advance Recorded
+                {% elif notification.notification_type == 'delivery_cancelled' %}
+                    Milk Delivery Cancelled
+                {% else %}
+                    Milk Delivery Recorded!
+                {% endif %}
+            </h2>
 
             <div class="delivery-details">
 
                 <p>
                     <span>Notification</span>
-                    <strong>Delivery Update</strong>
+                    <strong>
+                        {% if notification.notification_type and notification.notification_type.startswith('advance') %}
+                            Advance Update
+                        {% else %}
+                            Delivery Update
+                        {% endif %}
+                    </strong>
                 </p>
 
                 <p>

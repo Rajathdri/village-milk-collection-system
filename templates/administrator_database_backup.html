@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Backup & Restore | Administrator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dashboard-layout dashboard-secretary sidebar-collapsed">
+{% include 'secretary_sidebar.html' %}
+<header class="topbar role-page-header">
+    <div class="role-page-heading">
+        <h1>Database Backup & Restore</h1>
+        <p>Administrator Portal</p>
+    </div>
+</header>
+<main class="main-content" style="padding:30px;">
+    <h1>Database Backup & Restore</h1>
+    {% include '_route_feedback.html' %}
+    <section class="card" style="padding:20px;margin-top:20px;">
+        <h2>Create Complete Backup</h2>
+        <p>Download a complete SQL backup of the current database.</p>
+        <form method="POST">
+            <input type="hidden" name="action" value="download">
+            <button type="submit" class="primary-btn">Download SQL Backup</button>
+        </form>
+    </section>
+    <section class="card" style="padding:20px;margin-top:20px;">
+        <h2>Restore Database</h2>
+        <p>Restoring replaces existing database tables and data. Confirm carefully before continuing.</p>
+        <form method="POST" enctype="multipart/form-data" onsubmit="return confirm('Restore the database from this backup? Existing data will be replaced.');">
+            <input type="hidden" name="action" value="restore">
+            <input type="file" name="restore_file" accept=".sql,text/sql" required>
+            <label><input type="checkbox" name="confirm_restore" value="yes" required> I confirm this restore.</label>
+            <button type="submit" class="danger-btn">Restore Database</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

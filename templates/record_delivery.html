@@ -448,10 +448,15 @@
 
         .collection-records-table-wrap {
             overflow-x: auto;
+            overflow-y: hidden;
+            overscroll-behavior-x: contain;
+            touch-action: pan-x pan-y;
+            -webkit-overflow-scrolling: touch;
         }
 
         .collection-records-table {
-            width: 100%;
+            width: max-content;
+            min-width: 100%;
             border-collapse: collapse;
             color: var(--app-text);
             font-size: 13px;
@@ -757,11 +762,6 @@
 
                 <div>
                     <h1>Record Milk Delivery</h1>
-
-                    <p>
-                        Enter and save the farmer's milk collection details
-                        for the selected date and shift.
-                    </p>
                 </div>
 
             </div>
@@ -805,6 +805,20 @@
                             Enter the farmer ID to display the farmer's name.
                         </span>
 
+                    </div>
+
+                    <div class="form-group">
+                        <label for="snf">SNF Percentage</label>
+                        <input type="number"
+                               name="snf"
+                               id="snf"
+                               step="0.01"
+                               min="0"
+                               max="12"
+                               placeholder="Example: 8.50">
+                        <span class="form-hint">
+                            Optional for existing fat pricing. Required when SNF pricing is configured.
+                        </span>
                     </div>
 
                     <h3 class="section-title">

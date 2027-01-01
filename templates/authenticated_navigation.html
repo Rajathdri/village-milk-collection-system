@@ -5,7 +5,7 @@
 {% if current_user.is_authenticated and request.endpoint not in ['operator_login', 'farmer_login', 'secretary_login'] %}
     {% if current_user.role == 'operator' %}
         {% include 'operator_sidebar.html' %}
-    {% elif current_user.role == 'secretary' %}
+    {% elif current_user.role == 'administrator' %}
         {% include 'secretary_sidebar.html' %}
     {% elif current_user.role == 'farmer' %}
         {% include 'farmer_sidebar.html' %}

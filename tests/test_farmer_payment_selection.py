@@ -7,13 +7,16 @@ import app as application
 
 
 class FakeFarmerPaymentCursor:
-    def __init__(self, statements, payments):
+    def __init__(self, statements, payments, dairies=None):
         self.statements = statements
         self.payments = payments
+        self.dairies = dairies or []
         self.current_results = []
 
     def execute(self, query, params=None):
-        if "FROM dairies" in query and "WHERE dairy_id = %s" in query:
+        if "FROM dairies" in query and "WHERE d.created_by_user_id = %s" in query:
+            self.current_results = self.dairies
+        elif "FROM dairies" in query and "WHERE dairy_id = %s" in query:
             self.current_results = [{
                 "dairy_id": 23,
                 "dairy_name": "North Dairy",
@@ -97,7 +100,7 @@ class FarmerPaymentSelectionTests(unittest.TestCase):
             with patch.object(
                 application.login_manager,
                 "_user_callback",
-                return_value=application.User(9, "secretary", "secretary"),
+                return_value=application.User(9, "administrator", "administrator"),
             ), patch.object(
                 application,
                 "get_connection",
@@ -123,6 +126,120 @@ class FarmerPaymentSelectionTests(unittest.TestCase):
         self.assertEqual(len(farmers), 1)
         self.assertEqual(farmers[0]["farmer_id"], 7)
         self.assertEqual(farmers[0]["remaining"], Decimal("140.00"))
+
+    def test_record_payment_page_renders_without_date_filter_context(self):
+        cursor = FakeFarmerPaymentCursor(statements=[], payments=[])
+        connection = FakeFarmerPaymentConnection(cursor)
+        old_testing = application.app.config["TESTING"]
+        application.app.config["TESTING"] = True
+
+        try:
+            with patch.object(
+                application.login_manager,
+                "_user_callback",
+                return_value=application.User(9, "administrator", "administrator"),
+            ), patch.object(
+                application,
+                "get_connection",
+                return_value=connection,
+            ), patch.object(
+                application,
+                "render_template",
+                return_value="rendered",
+            ) as render_template:
+                client = application.app.test_client()
+                with client.session_transaction() as session:
+                    session["_user_id"] = "9"
+                    session["_fresh"] = True
+
+                response = client.get("/record-farmer-payment")
+        finally:
+            application.app.config["TESTING"] = old_testing
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, b"rendered")
+        self.assertNotIn("from_filter", render_template.call_args.kwargs)
+        self.assertNotIn("to_filter", render_template.call_args.kwargs)
+        self.assertNotIn("month_filter", render_template.call_args.kwargs)
+
+    def test_record_payment_lists_only_dairies_with_outstanding_payables(self):
+        payable = statement(201, 8, "Finalized", "70.00")
+        payable["dairy_id"] = 24
+        payable["dairy_name"] = "Payable Dairy"
+        fully_paid = statement(202, 7, "Finalized", "100.00")
+        paid = statement(203, 9, "Paid", "90.00")
+        cursor = FakeFarmerPaymentCursor(
+            statements=[payable, fully_paid, paid],
+            payments=[{
+                "statement_id": 202,
+                "payment_id": 301,
+                "total_paid": Decimal("100.00"),
+            }],
+            dairies=[
+                {
+                    "dairy_id": 23,
+                    "dairy_name": "Fully Paid Dairy",
+                    "dairy_code": "PAID-23",
+                    "operator_user_id": None,
+                    "operator_name": None,
+                },
+                {
+                    "dairy_id": 24,
+                    "dairy_name": "Payable Dairy",
+                    "dairy_code": "DUE-24",
+                    "operator_user_id": None,
+                    "operator_name": None,
+                },
+                {
+                    "dairy_id": 25,
+                    "dairy_name": "Recorded Dairy",
+                    "dairy_code": "REC-25",
+                    "operator_user_id": None,
+                    "operator_name": None,
+                },
+            ],
+        )
+        connection = FakeFarmerPaymentConnection(cursor)
+        old_testing = application.app.config["TESTING"]
+        application.app.config["TESTING"] = True
+
+        try:
+            with patch.object(
+                application.login_manager,
+                "_user_callback",
+                return_value=application.User(9, "administrator", "administrator"),
+            ), patch.object(
+                application,
+                "get_connection",
+                return_value=connection,
+            ), patch.object(
+                application,
+                "render_template",
+                return_value="rendered",
+            ) as render_template:
+                client = application.app.test_client()
+                with client.session_transaction() as session:
+                    session["_user_id"] = "9"
+                    session["_fresh"] = True
+
+                response = client.get("/record-farmer-payment")
+                fully_paid_response = client.get(
+                    "/record-farmer-payment?dairy_id=23"
+                )
+        finally:
+            application.app.config["TESTING"] = old_testing
+
+        self.assertEqual(response.status_code, 200)
+        dairies = render_template.call_args.kwargs["dairies"]
+        self.assertEqual(
+            [dairy["dairy_id"] for dairy in dairies],
+            [24]
+        )
+        self.assertEqual(fully_paid_response.status_code, 302)
+        self.assertNotIn(
+            "dairy_id",
+            fully_paid_response.headers["Location"]
+        )
 
     def test_one_farmer_target_is_enabled_and_opens_selection_page(self):
         with application.app.test_request_context("/record-farmer-payment"):

@@ -721,7 +721,7 @@
 
 <div class="dashboard-layout">
 
-    {% if current_user.role == 'secretary' %}
+    {% if current_user.role == 'administrator' %}
         {% include 'secretary_sidebar.html' %}
     {% else %}
         {% include 'operator_sidebar.html' %}
@@ -767,11 +767,8 @@
 
             <div class="page-heading">
                 <h1>Daily Collection Report</h1>
-                <p>
-                    Monitor daily milk deliveries, accepted quantity,
-                    rejected quantity and collection amounts.
-                </p>
             </div>
+            {% include '_route_feedback.html' %}
 
             <!-- FILTER -->
 
@@ -789,7 +786,7 @@
                       action="{{ url_for('daily_report') }}"
                       class="filter-form">
 
-                    {% if current_user.role == 'secretary' %}
+                    {% if current_user.role == 'administrator' %}
                     <div class="form-group">
                         <label for="dairy_id">Select Dairy</label>
 
@@ -836,9 +833,9 @@
             <!-- OVERALL SUMMARY -->
 
             <h2 class="section-heading">
-                {% if current_user.role == 'secretary' and not selected_dairy_id %}
+                {% if current_user.role == 'administrator' and not selected_dairy_id %}
                     All Dairies Collection Summary
-                {% elif current_user.role == 'secretary' %}
+                {% elif current_user.role == 'administrator' %}
                     Selected Dairy Collection Summary
                 {% else %}
                     Dairy Collection Summary
@@ -875,7 +872,7 @@
 
             <!-- ALL DAIRY SUMMARY -->
 
-            {% if current_user.role == 'secretary' and not selected_dairy_id %}
+            {% if current_user.role == 'administrator' and not selected_dairy_id %}
 
             <h2 class="section-heading">
                 Dairy-wise Collection
@@ -959,7 +956,7 @@
                             <tr>
                                 <th>ID</th>
 
-                                {% if current_user.role == 'secretary' and not selected_dairy_id %}
+                                {% if current_user.role == 'administrator' and not selected_dairy_id %}
                                     <th>Dairy</th>
                                 {% endif %}
 
@@ -969,6 +966,9 @@
                                 <th>Fat %</th>
                                 <th>Amount</th>
                                 <th>Status</th>
+                                {% if current_user.role == 'operator' %}
+                                <th>Action</th>
+                                {% endif %}
                             </tr>
                         </thead>
 
@@ -979,7 +979,7 @@
                             <tr>
                                 <td>{{ delivery.delivery_id }}</td>
 
-                                {% if current_user.role == 'secretary' and not selected_dairy_id %}
+                                {% if current_user.role == 'administrator' and not selected_dairy_id %}
                                     <td>{{ delivery.dairy_name or 'Not Assigned' }}</td>
                                 {% endif %}
 
@@ -999,6 +999,14 @@
                                         {{ delivery.status }}
                                     </span>
                                 </td>
+                                {% if current_user.role == 'operator' %}
+                                <td>
+                                    {% if delivery.status == 'Accepted' %}
+                                    <a href="{{ url_for('cancel_delivery', delivery_id=delivery.delivery_id) }}"
+                                       class="edit-btn">Cancel</a>
+                                    {% else %}—{% endif %}
+                                </td>
+                                {% endif %}
                             </tr>
 
                             {% endfor %}

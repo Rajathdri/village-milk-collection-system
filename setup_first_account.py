@@ -25,7 +25,7 @@ else:
                 INSERT INTO users (username, password_hash, role)
                 VALUES (%s, %s, %s)
                 """,
-                (username, password_hash, "secretary")
+                (username, password_hash, "administrator")
             )
 
             connection.commit()

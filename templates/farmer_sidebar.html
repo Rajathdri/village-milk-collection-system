@@ -152,11 +152,15 @@
     <nav class="nav-links" aria-label="Farmer navigation">
         <a href="{{ url_for('farmer_dashboard') }}"
            class="nav-link {% if request.endpoint == 'farmer_dashboard' %}active{% endif %}">
-            <span class="nav-icon">🏠</span>Home
+            <span class="nav-icon">🏠</span>Dashboard
         </a>
         <a href="{{ url_for('farmer_profile') }}"
            class="nav-link {% if request.endpoint == 'farmer_profile' %}active{% endif %}">
             <span class="nav-icon">👤</span>My Profile
+        </a>
+        <a href="{{ url_for('complaints') }}"
+           class="{% if request.endpoint == 'complaints' %}active{% endif %}">
+            <span class="nav-icon">📝</span>Complaints
         </a>
         <a href="{{ url_for('farmer_milk_records') }}"
            class="nav-link {% if request.endpoint == 'farmer_milk_records' %}active{% endif %}">
@@ -172,7 +176,11 @@
         </a>
         <a href="{{ url_for('farmer_passbook') }}"
            class="nav-link {% if request.endpoint == 'farmer_passbook' %}active{% endif %}">
-            <span class="nav-icon">📚</span>My Passbook
+            <span class="nav-icon">📚</span>Milk Passbook
+        </a>
+        <a href="{{ url_for('farmer_advances') }}"
+           class="nav-link {% if request.endpoint in ['farmer_advances', 'farmer_apply_for_advance', 'farmer_cancel_advance_application'] %}active{% endif %}">
+            <span class="nav-icon">💵</span>Advance Applications
         </a>
     </nav>
 

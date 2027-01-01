@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Record Advance | Administrator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dashboard-layout dashboard-secretary sidebar-collapsed">
+{% include 'secretary_sidebar.html' %}
+<header class="topbar role-page-header">
+    <div class="role-page-heading">
+        <h1>Record Farmer Advance</h1>
+        <p>Administrator Portal</p>
+    </div>
+</header>
+<main class="main-content" style="padding:30px;">
+    <h1>Record Farmer Advance</h1>
+    {% include '_route_feedback.html' %}
+    <form method="GET" action="{{ url_for('administrator_record_advance') }}" class="card" style="padding:20px;margin-top:20px;">
+        <label for="advance-dairy">Dairy</label>
+        <select id="advance-dairy" name="dairy_id" required>
+            <option value="">Select dairy</option>
+            {% for dairy in dairies %}
+            <option value="{{ dairy.dairy_id }}" {% if selected_dairy_id == dairy.dairy_id %}selected{% endif %}>{{ dairy.dairy_name }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="primary-btn">Continue to Record Advance</button>
+    </form>
+    {% if selected_dairy_id %}
+    <form method="POST" class="card" style="padding:20px;margin-top:20px;">
+        <input type="hidden" name="dairy_id" value="{{ selected_dairy_id }}">
+        <label>Farmer</label>
+        <select name="farmer_id" required>
+            <option value="">Select farmer</option>
+            {% for farmer in farmers %}
+            <option value="{{ farmer.farmer_id }}">{{ farmer.dairy_farmer_no }} - {{ farmer.name }}</option>
+            {% endfor %}
+        </select>
+        <label>Advance Date</label><input type="date" name="advance_date" required>
+        <label>Amount</label><input type="number" name="amount" step="0.01" min="0.01" required>
+        <button type="submit" class="primary-btn">Record Advance</button>
+    </form>
+    {% endif %}
+</main>
+</body>
+</html>

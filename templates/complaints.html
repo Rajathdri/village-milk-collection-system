@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complaint Management | Village Milk</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dashboard-layout {% if role == 'farmer' %}dashboard-farmer{% elif role == 'operator' %}dashboard-operator{% else %}dashboard-secretary{% endif %} sidebar-collapsed">
+{% if role == 'farmer' %}{% include 'farmer_sidebar.html' %}
+{% elif role == 'operator' %}{% include 'operator_sidebar.html' %}
+{% else %}{% include 'secretary_sidebar.html' %}{% endif %}
+<header class="topbar role-page-header">
+    <div class="role-page-heading">
+        <h1>Complaint Management</h1>
+        <p>{% if role == 'farmer' %}Farmer{% elif role == 'operator' %}Operator{% else %}Administrator{% endif %} Portal</p>
+    </div>
+</header>
+<main class="main-content" style="padding:30px;">
+    <h1>Complaint Management</h1>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="flash-message {{ category }}" role="status">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+    {% if role == 'farmer' %}
+    <form method="POST" class="form-card" style="margin:20px 0;padding:20px;">
+        <label>Category</label>
+        <select name="category" required>
+            <option value="">Select category</option>
+            {% for category in ('Incorrect milk quantity','Incorrect fat/SNF','Missing delivery','Incorrect payment','Other') %}
+            <option value="{{ category }}">{{ category }}</option>
+            {% endfor %}
+        </select>
+        <label>Subject</label><input name="subject" required maxlength="150">
+        <label>Description</label><textarea name="description" required rows="5"></textarea>
+        <button type="submit" class="primary-btn">Submit Complaint</button>
+    </form>
+    {% endif %}
+    {% for complaint in complaints %}
+    <section class="card" style="margin:16px 0;padding:18px;">
+        <h2>{{ complaint.subject }}</h2>
+        <p>{{ complaint.category }} · {{ complaint.status }} · {{ complaint.created_at }}</p>
+        {% if complaint.farmer_name %}
+        <p>Farmer: {{ complaint.dairy_farmer_no }} - {{ complaint.farmer_name }}{% if complaint.dairy_name %} · {{ complaint.dairy_name }}{% endif %}</p>
+        {% endif %}
+        <p>{{ complaint.description }}</p>
+        {% for response in responses if response.complaint_id == complaint.complaint_id %}
+        <div style="margin-top:10px;padding:10px;border-left:3px solid #2563EB;">
+            <strong>{{ response.responder_role|title }}</strong>
+            <small>{{ response.created_at }}</small>
+            <p>{{ response.response }}</p>
+        </div>
+        {% endfor %}
+        {% if role in ('operator','administrator') %}
+        <form method="POST" style="margin-top:14px;">
+            <input type="hidden" name="complaint_id" value="{{ complaint.complaint_id }}">
+            <label>Response</label><textarea name="response" required rows="3"></textarea>
+            <label>Status</label>
+            <select name="status" required>
+                {% for status in ('Open','In Progress','Resolved','Closed') %}
+                <option value="{{ status }}" {% if complaint.status == status %}selected{% endif %}>{{ status }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="primary-btn">Save Response</button>
+        </form>
+        {% endif %}
+    </section>
+    {% else %}
+    <p>No complaints found.</p>
+    {% endfor %}
+</main>
+</body>
+</html>

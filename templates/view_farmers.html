@@ -28,7 +28,7 @@
             min-height: 100vh;
         }
 
-        /* OPERATOR AND SECRETARY SIDEBAR */
+        /* OPERATOR AND ADMINISTRATOR SIDEBAR */
 
         .sidebar {
             width: 255px;
@@ -41,7 +41,7 @@
             flex-direction: column;
         }
 
-        /* Secretary sidebar classes */
+        /* Administrator sidebar classes */
 
         .sidebar .brand {
             display: flex;
@@ -783,7 +783,7 @@
 
         {% include 'operator_sidebar.html' %}
 
-    {% elif current_user.role == "secretary" %}
+    {% elif current_user.role == "administrator" %}
 
         {% include 'secretary_sidebar.html' %}
 
@@ -809,9 +809,12 @@
 
                 <div class="profile-icon{% if current_user.role == 'operator' %} operator-profile-avatar{% endif %}">
                     {% if current_user.role == "operator" %}
-                        👤
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="8" r="4"></circle>
+                            <path d="M4 21a8 8 0 0 1 16 0"></path>
+                        </svg>
                     {% else %}
-                        S
+                        A
                     {% endif %}
                 </div>
 
@@ -820,15 +823,15 @@
                         {% if current_user.role == "operator" %}
                             {{ current_user.username }}
                         {% else %}
-                            Secretary Portal
+                            Administrator Portal
                         {% endif %}
                     </strong>
 
                     <span>
                         {% if current_user.role == "operator" %}
-                            Operator Account
+                            Operator Profile
                         {% else %}
-                            Management Account
+                            Administrator
                         {% endif %}
                     </span>
                 </div>
@@ -846,10 +849,6 @@
             <section class="page-heading">
                 <span class="page-label">FARMER MANAGEMENT</span>
                 <h1>Registered Farmers</h1>
-                <p>
-                    View, search and manage farmers registered
-                    in your milk collection centre.
-                </p>
             </section>
 
             <!-- FLASH MESSAGES -->
@@ -864,7 +863,7 @@
                 {% endif %}
             {% endwith %}
 
-            {% if current_user.role == "secretary" %}
+            {% if current_user.role == "administrator" %}
                 <section class="search-card">
                     <div class="card-heading">
                         <h2>Select Dairy</h2>
@@ -936,7 +935,7 @@
                                         <th>Farmer Name</th>
                                         {% if current_user.role == "operator" %}
                                             <th>Username</th>
-                                            <th>Address</th>
+                                            <th>Village</th>
                                             <th>Phone Number</th>
                                             <th>Email</th>
                                             <th>Registration Date</th>
@@ -963,7 +962,7 @@
                                         <td class="farmer-name">{{ farmer.name }}</td>
                                         {% if current_user.role == "operator" %}
                                             <td>{{ farmer.username }}</td>
-                                            <td class="address-cell">{{ farmer.address or "-" }}</td>
+                                            <td class="address-cell">{{ farmer.village or "-" }}</td>
                                             <td>{{ farmer.phone }}</td>
                                             <td class="email-cell">{{ farmer.email or "-" }}</td>
                                             <td>
@@ -1084,7 +1083,7 @@
             {% else %}
                 <section class="table-card">
                     <p class="empty-message">
-                        {% if current_user.role == "secretary" %}
+                        {% if current_user.role == "administrator" %}
                             Select a dairy to view its farmers and payment period totals.
                         {% else %}
                             No dairy is assigned to this operator account.

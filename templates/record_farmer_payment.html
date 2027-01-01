@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Record Farmer Payment | Secretary Portal</title>
+    <title>Record Farmer Payment | Administrator Portal</title>
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='style.css') }}">
@@ -32,7 +32,7 @@
             min-height: 100vh;
         }
 
-        /* SECRETARY SHARED SIDEBAR */
+        /* ADMINISTRATOR SHARED SIDEBAR */
 
         .sidebar {
             width: 255px;
@@ -259,6 +259,25 @@
 
         label {
             display: block;
+        }
+
+        .statement-row {
+            cursor: pointer;
+        }
+
+        .statement-row:hover td,
+        .statement-row.selected-period td {
+            background: rgba(69, 201, 230, 0.14) !important;
+        }
+
+        .statement-row.selected-period td {
+            border-top: 1px solid rgba(83, 211, 239, 0.45);
+            border-bottom: 1px solid rgba(83, 211, 239, 0.45);
+        }
+
+        .statement-row:focus-visible {
+            outline: 2px solid #53D3EF;
+            outline-offset: -2px;
             margin: 18px 0 8px;
             font-size: 12px;
             font-weight: 700;
@@ -479,7 +498,7 @@
 
 <div class="layout">
 
-    <!-- SHARED SECRETARY SIDEBAR -->
+    <!-- SHARED ADMINISTRATOR SIDEBAR -->
     {% include 'secretary_sidebar.html' %}
 
     <!-- MAIN CONTENT -->
@@ -487,7 +506,7 @@
 
         <header class="topbar">
             <div>
-                <div class="topbar-title">Secretary Portal</div>
+                <div class="topbar-title">Administrator Portal</div>
                 <div class="topbar-subtitle">
                     Village Dairy Management System
                 </div>
@@ -496,7 +515,7 @@
             <div class="user-info">
                 <div class="avatar">👤</div>
                 <div>
-                    <div class="user-name">Secretary</div>
+                    <div class="user-name">Administrator</div>
                     <div class="user-role">Administrator</div>
                 </div>
             </div>
@@ -506,9 +525,6 @@
 
             <div class="page-heading">
                 <h1>Record Farmer Payment</h1>
-                <p>
-                    Record full or partial payments against finalized farmer statements.
-                </p>
             </div>
 
             {% with messages = get_flashed_messages() %}
@@ -575,9 +591,11 @@
 
                         <div class="full-width operator-transfer-summary" id="operatorTransferSummary" hidden>
                             <strong>Transfer to {{ selected_dairy.operator_name or 'Dairy Operator' }}</strong>
-                            <span>Full outstanding amount for all farmers:</span>
-                            <strong>₹{{ "%.2f"|format(operator_transfer_total) }}</strong>
+                            <span id="operatorTransferSummaryLabel">Full outstanding amount for all farmers:</span>
+                            <strong id="operatorTransferSummaryAmount">₹{{ "%.2f"|format(operator_transfer_total) }}</strong>
                         </div>
+                        <input type="hidden" name="period_start" id="periodStart" value="">
+                        <input type="hidden" name="period_end" id="periodEnd" value="">
                     </div>
 
                     <button type="submit" class="submit-btn" id="recordPaymentButton">
@@ -619,7 +637,13 @@
 
                         {% for statement in statements %}
 
-                        <tr>
+                        <tr class="statement-row"
+                            tabindex="0"
+                            role="button"
+                            aria-label="Select payment period {{ statement.period_start.strftime('%d-%m-%Y') }} to {{ statement.period_end.strftime('%d-%m-%Y') }}"
+                            data-period-start="{{ statement.period_start.isoformat() }}"
+                            data-period-end="{{ statement.period_end.isoformat() }}"
+                            data-remaining="{{ statement.remaining }}">
 
                             <td class="statement-id">
                                 STMT-{{ statement.statement_id }}
@@ -714,7 +738,7 @@
             </section>
 
             <footer>
-                © Village Milk Collection System | Secretary Portal
+                © Village Milk Collection System | Administrator Portal
             </footer>
 
         </main>
@@ -729,6 +753,58 @@
         document.getElementById("operatorTransferSummary");
     const recordPaymentButton =
         document.getElementById("recordPaymentButton");
+    const operatorTransferSummaryLabel =
+        document.getElementById("operatorTransferSummaryLabel");
+    const operatorTransferSummaryAmount =
+        document.getElementById("operatorTransferSummaryAmount");
+    const periodStartInput = document.getElementById("periodStart");
+    const periodEndInput = document.getElementById("periodEnd");
+    const statementRows = Array.from(
+        document.querySelectorAll(".statement-row")
+    );
+
+    function selectStatementPeriod(row) {
+        const periodStart = row.dataset.periodStart;
+        const periodEnd = row.dataset.periodEnd;
+        const periodLabel = row.dataset.periodLabel;
+
+        periodStartInput.value = periodStart;
+        periodEndInput.value = periodEnd;
+
+        statementRows.forEach(function (statementRow) {
+            statementRow.classList.toggle(
+                "selected-period",
+                statementRow.dataset.periodStart === periodStart &&
+                statementRow.dataset.periodEnd === periodEnd
+            );
+        });
+
+        const periodTotal = statementRows
+            .filter(function (statementRow) {
+                return statementRow.dataset.periodStart === periodStart &&
+                    statementRow.dataset.periodEnd === periodEnd;
+            })
+            .reduce(function (total, statementRow) {
+                return total + Number(statementRow.dataset.remaining || 0);
+            }, 0);
+
+        operatorTransferSummaryLabel.textContent =
+            "Total payable for all farmers in selected period:";
+        operatorTransferSummaryAmount.textContent =
+            "₹" + periodTotal.toFixed(2);
+    }
+
+    statementRows.forEach(function (row) {
+        row.addEventListener("click", function () {
+            selectStatementPeriod(row);
+        });
+        row.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                selectStatementPeriod(row);
+            }
+        });
+    });
 
     if (paymentScope) {
         function updatePaymentScope() {

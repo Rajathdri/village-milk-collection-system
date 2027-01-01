@@ -601,12 +601,9 @@
                 <div class="eyebrow">FARMER ACCOUNT</div>
 
                 <h1>My Passbook</h1>
-
-                <p>
-                    Complete details of your milk deliveries,
-                    advances and payments.
-                </p>
             </div>
+
+            {% include '_route_feedback.html' %}
 
             <!-- INTRO BANNER -->
 
@@ -622,6 +619,29 @@
 
                 <div class="banner-icon">📖</div>
             </div>
+
+            <form method="GET" action="{{ url_for('farmer_passbook') }}"
+                  class="section-card" style="margin-bottom:18px;padding:18px;">
+                <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;">
+                    <div>
+                        <label for="passbookMonth">Month</label>
+                        <input id="passbookMonth" type="month" name="month"
+                               value="{{ month_filter }}">
+                    </div>
+                    <div>
+                        <label for="passbookFrom">From date</label>
+                        <input id="passbookFrom" type="date" name="from_date"
+                               value="{{ from_filter }}">
+                    </div>
+                    <div>
+                        <label for="passbookTo">To date</label>
+                        <input id="passbookTo" type="date" name="to_date"
+                               value="{{ to_filter }}">
+                    </div>
+                    <button type="submit" class="primary-btn">Filter</button>
+                    <a href="{{ url_for('farmer_passbook') }}" class="secondary-btn">Reset</a>
+                </div>
+            </form>
 
             <!-- SUMMARY CARDS -->
 

@@ -1,4 +1,4 @@
-﻿
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -577,7 +577,7 @@
 
 <div class="layout">
 
-    {% if current_user.role == 'secretary' %}
+    {% if current_user.role == 'administrator' %}
         {% include 'secretary_sidebar.html' %}
     {% else %}
         {% include 'operator_sidebar.html' %}
@@ -594,7 +594,7 @@
                 type="button"
                 class="sidebar-menu-toggle"
                 id="sidebarMenuToggle"
-                aria-controls="{% if current_user.role == 'secretary' %}secretarySidebar{% else %}operatorSidebar{% endif %}"
+                aria-controls="{% if current_user.role == 'administrator' %}secretarySidebar{% else %}operatorSidebar{% endif %}"
                 aria-label="Toggle navigation"
                 aria-expanded="false">
                 <svg class="hamburger-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -626,6 +626,7 @@
         </header>
 
         <main class="content-container">
+            {% include '_route_feedback.html' %}
 
             <!-- HERO SECTION -->
 

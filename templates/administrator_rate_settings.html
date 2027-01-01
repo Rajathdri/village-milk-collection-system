@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Milk Rate Settings | Administrator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dashboard-layout dashboard-secretary sidebar-collapsed">
+{% include 'secretary_sidebar.html' %}
+<header class="topbar role-page-header">
+    <div class="role-page-heading">
+        <h1>Milk Rate Settings</h1>
+        <p>Administrator Portal</p>
+    </div>
+</header>
+<main class="main-content" style="padding:30px;">
+    <h1>Milk Rate Settings</h1>
+    {% include '_route_feedback.html' %}
+    <form method="POST" class="card" style="padding:20px;margin-top:20px;">
+        <label>Pricing Mode</label>
+        <select name="pricing_mode" required>
+            <option value="fat" {% if rate_settings.pricing_mode == 'fat' %}selected{% endif %}>Fat only (existing formula: Fat × ₹8)</option>
+            <option value="snf" {% if rate_settings.pricing_mode == 'snf' %}selected{% endif %}>SNF only</option>
+            <option value="combined" {% if rate_settings.pricing_mode == 'combined' %}selected{% endif %}>Combined fat + SNF</option>
+        </select>
+        <label>Rate per Fat percentage (₹)</label>
+        <input type="number" name="rate_per_fat" step="0.01" min="0.01" value="{{ rate_settings.rate_per_fat }}" required>
+        <label>Rate per SNF percentage (₹)</label>
+        <input type="number" name="snf_rate_per_snf" step="0.01" min="0" value="{{ rate_settings.snf_rate_per_snf }}" required>
+        <button type="submit" class="primary-btn">Save Rate Settings</button>
+    </form>
+</main>
+</body>
+</html>

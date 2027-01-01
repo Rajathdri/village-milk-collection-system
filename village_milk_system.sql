@@ -6,7 +6,7 @@ CREATE TABLE users (
     username VARCHAR(50) CHARACTER SET utf8mb4
         COLLATE utf8mb4_0900_as_cs NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
-    role ENUM('operator', 'farmer', 'secretary') NOT NULL,
+    role ENUM('operator', 'farmer', 'administrator') NOT NULL,
     is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -155,9 +155,10 @@ CREATE TABLE payment_statements (
 CREATE TABLE statement_advances (
     statement_id INT NOT NULL,
     advance_id INT NOT NULL,
+    deducted_amount DECIMAL(12,2) NOT NULL,
 
     PRIMARY KEY (statement_id, advance_id),
-    UNIQUE (advance_id),
+    INDEX idx_statement_advances_advance_id (advance_id),
 
     FOREIGN KEY (statement_id)
         REFERENCES payment_statements(statement_id),
@@ -192,14 +193,18 @@ DESC users
 CREATE TABLE farmer_notifications (
     notification_id INT AUTO_INCREMENT PRIMARY KEY,
     farmer_id INT NOT NULL,
-    delivery_id INT NOT NULL,
+    delivery_id INT NULL,
     message TEXT NOT NULL,
+    notification_type VARCHAR(50) NOT NULL DEFAULT 'delivery',
+    related_record_id VARCHAR(100) NULL,
+    email_sent_at DATETIME NULL,
     is_read TINYINT(1) DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (farmer_id) REFERENCES farmers(farmer_id),
     FOREIGN KEY (delivery_id) REFERENCES deliveries(delivery_id)
 );
+
 USE village_milk_system;
 
 -- 1. Create dairies table
@@ -218,6 +223,81 @@ CREATE TABLE dairies (
     CONSTRAINT fk_dairy_secretary
         FOREIGN KEY (created_by_user_id)
         REFERENCES users(user_id)
+);
+
+CREATE TABLE advance_eligibility_settings (
+    settings_id TINYINT NOT NULL PRIMARY KEY,
+    lookback_days INT NOT NULL DEFAULT 30,
+    minimum_delivery_days INT NOT NULL DEFAULT 10,
+    minimum_percentage DECIMAL(5,2) NOT NULL DEFAULT 50.00,
+    minimum_days_multiplier INT NOT NULL DEFAULT 15,
+    maximum_percentage DECIMAL(5,2) NOT NULL DEFAULT 50.00,
+    updated_by INT NULL,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (updated_by) REFERENCES users(user_id)
+);
+
+CREATE TABLE advance_applications (
+    application_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    farmer_id INT NOT NULL,
+    dairy_id INT NOT NULL,
+    period_start DATE NOT NULL,
+    period_end DATE NOT NULL,
+    lookback_days INT NOT NULL,
+    minimum_delivery_days INT NOT NULL,
+    minimum_percentage DECIMAL(5,2) NOT NULL,
+    minimum_days_multiplier INT NOT NULL,
+    maximum_percentage DECIMAL(5,2) NOT NULL,
+    eligible_delivery_days INT NOT NULL,
+    total_earnings DECIMAL(12,2) NOT NULL,
+    average_daily_earnings DECIMAL(12,2) NOT NULL,
+    outstanding_balance DECIMAL(12,2) NOT NULL,
+    minimum_amount DECIMAL(12,2) NOT NULL,
+    maximum_amount DECIMAL(12,2) NOT NULL,
+    requested_amount DECIMAL(12,2) NOT NULL,
+    approved_amount DECIMAL(12,2) NULL,
+    paid_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    status ENUM(
+        'Pending', 'Approved', 'Denied', 'Cancelled',
+        'Partially Paid', 'Paid'
+    ) NOT NULL DEFAULT 'Pending',
+    terms_accepted_at DATETIME NOT NULL,
+    administrator_remarks TEXT NULL,
+    reviewed_by INT NULL,
+    reviewed_at DATETIME NULL,
+    last_payment_date DATE NULL,
+    last_payment_method VARCHAR(50) NULL,
+    last_transaction_reference VARCHAR(100) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    cancelled_at DATETIME NULL,
+    INDEX idx_advance_applications_farmer (farmer_id, created_at),
+    INDEX idx_advance_applications_dairy_status (dairy_id, status, created_at),
+    FOREIGN KEY (farmer_id) REFERENCES farmers(farmer_id),
+    FOREIGN KEY (dairy_id) REFERENCES dairies(dairy_id),
+    FOREIGN KEY (reviewed_by) REFERENCES users(user_id)
+);
+
+CREATE TABLE advance_application_payments (
+    payment_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    application_id BIGINT NOT NULL,
+    advance_id INT NOT NULL,
+    payment_amount DECIMAL(12,2) NOT NULL,
+    payment_date DATE NOT NULL,
+    payment_method VARCHAR(50) NOT NULL,
+    reference_number VARCHAR(100) NULL,
+    administrator_remarks TEXT NULL,
+    recorded_by INT NOT NULL,
+    submission_token CHAR(36) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_advance_application_payment_advance (advance_id),
+    UNIQUE KEY uq_advance_application_payment_token (submission_token),
+    INDEX idx_advance_application_payment_application
+        (application_id, payment_date, payment_id),
+    FOREIGN KEY (application_id)
+        REFERENCES advance_applications(application_id),
+    FOREIGN KEY (advance_id) REFERENCES advances(advance_id),
+    FOREIGN KEY (recorded_by) REFERENCES users(user_id)
 );
 
 CREATE TABLE payment_period_closures (

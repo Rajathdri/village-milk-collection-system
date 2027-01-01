@@ -22,7 +22,13 @@ from werkzeug.security import (
     generate_password_hash
 )
 from database import get_connection
+from config import DB_CONFIG
 from farmer_numbers import next_dairy_farmer_number
+from advance_rules import (
+    allocate_advance_deductions,
+    as_money,
+    calculate_advance_eligibility
+)
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from datetime import date, timedelta, datetime
 import calendar
@@ -37,6 +43,7 @@ from io import BytesIO
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 import mysql.connector
+from mysql.connector.constants import ClientFlag
 from payment_periods import (
     get_payment_period,
     latest_completed_period,
@@ -61,6 +68,8 @@ from flask import redirect, url_for
 from flask_login import logout_user, login_required
 import smtplib
 from email.message import EmailMessage
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 from dotenv import load_dotenv
 load_dotenv()
 # --------------------------------------------------
@@ -164,6 +173,25 @@ def close_finalized_periods(cursor, statement_ids, dairy_id, secretary_id):
             ))
 
 
+def send_farmer_notification_email(receiver_email, subject, message):
+    smtp_server = os.getenv("BREVO_SMTP_SERVER")
+    smtp_port = int(os.getenv("BREVO_SMTP_PORT", "587"))
+    smtp_login = os.getenv("BREVO_SMTP_LOGIN")
+    smtp_key = os.getenv("BREVO_SMTP_KEY")
+    sender_email = os.getenv("BREVO_SENDER_EMAIL")
+    if not all([smtp_server, smtp_login, smtp_key, sender_email]):
+        raise RuntimeError("Brevo SMTP configuration is incomplete.")
+    email_message = MIMEMultipart()
+    email_message["Subject"] = subject
+    email_message["From"] = sender_email
+    email_message["To"] = receiver_email
+    email_message.attach(MIMEText(message, "plain", "utf-8"))
+    with smtplib.SMTP(smtp_server, smtp_port, timeout=20) as server:
+        server.starttls()
+        server.login(smtp_login, smtp_key)
+        server.sendmail(sender_email, receiver_email, email_message.as_string())
+
+
 def build_daily_collection_trend(rows, today, days=7):
     rows_by_date = {
         row["delivery_date"]: row
@@ -196,6 +224,7 @@ app.add_template_filter(format_indian_date, "indian_date")
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = "home"
+login_manager.login_message = None
 
 
 # --------------------------------------------------
@@ -244,6 +273,40 @@ def load_user(user_id):
         connection.close()
 
 
+def get_pending_advance_application_count(administrator_id):
+    connection = get_connection()
+    if connection is None:
+        return None
+
+    cursor = connection.cursor(dictionary=True)
+    try:
+        cursor.execute("""
+            SELECT COUNT(*) AS pending_count
+            FROM advance_applications aa
+            JOIN dairies d ON d.dairy_id = aa.dairy_id
+            WHERE d.created_by_user_id = %s
+              AND aa.status = 'Pending'
+        """, (administrator_id,))
+        return cursor.fetchone()["pending_count"]
+    finally:
+        cursor.close()
+        connection.close()
+
+
+@app.context_processor
+def inject_pending_advance_application_count():
+    if (
+        not current_user.is_authenticated
+        or current_user.role != "administrator"
+    ):
+        return {}
+
+    return {
+        "pending_advance_application_count":
+            get_pending_advance_application_count(current_user.id)
+    }
+
+
 # --------------------------------------------------
 # GET LOGGED-IN FARMER ID
 # --------------------------------------------------
@@ -271,6 +334,255 @@ def get_logged_in_farmer_id():
     finally:
         cursor.close()
         connection.close()
+
+
+def log_audit(cursor, user_id, user_role, action, related_record_id=None,
+              change_info=None):
+    cursor.execute("""
+        INSERT INTO audit_logs
+            (user_id, user_role, action, related_record_id, change_info)
+        VALUES (%s, %s, %s, %s, %s)
+    """, (
+        user_id,
+        user_role,
+        action,
+        str(related_record_id) if related_record_id is not None else None,
+        change_info
+    ))
+
+
+def create_farmer_notification(cursor, farmer_id, message,
+                               notification_type="delivery",
+                               delivery_id=None, related_record_id=None):
+    cursor.execute("""
+        INSERT INTO farmer_notifications
+            (farmer_id, delivery_id, message, notification_type,
+             related_record_id)
+        VALUES (%s, %s, %s, %s, %s)
+    """, (
+        farmer_id,
+        delivery_id,
+        message,
+        notification_type,
+        str(related_record_id) if related_record_id is not None else None
+    ))
+    return cursor.lastrowid
+
+
+DEFAULT_ADVANCE_SETTINGS = {
+    "lookback_days": 30,
+    "minimum_delivery_days": 10,
+    "minimum_percentage": Decimal("50.00"),
+    "minimum_days_multiplier": 15,
+    "maximum_percentage": Decimal("50.00")
+}
+
+
+def get_advance_settings(cursor):
+    cursor.execute("""
+        SELECT lookback_days, minimum_delivery_days, minimum_percentage,
+               minimum_days_multiplier, maximum_percentage
+        FROM advance_eligibility_settings
+        WHERE settings_id = 1
+    """)
+    settings = dict(DEFAULT_ADVANCE_SETTINGS)
+    row = cursor.fetchone()
+    if row:
+        settings.update(row)
+    return settings
+
+
+def get_advance_eligibility(cursor, farmer_id, reference_date=None):
+    settings = get_advance_settings(cursor)
+    today = reference_date or date.today()
+    period_end = today - timedelta(days=1)
+    period_start = period_end - timedelta(days=settings["lookback_days"] - 1)
+
+    cursor.execute("""
+        SELECT
+            COALESCE(SUM(d.amount), 0) AS total_earnings,
+            COALESCE(SUM(d.litres), 0) AS total_litres,
+            COUNT(DISTINCT d.delivery_date) AS delivery_days
+        FROM deliveries d
+        LEFT JOIN delivery_cancellations dc
+            ON dc.delivery_id = d.delivery_id
+        WHERE d.farmer_id = %s
+          AND d.status = 'Accepted'
+          AND dc.delivery_id IS NULL
+          AND d.delivery_date BETWEEN %s AND %s
+    """, (farmer_id, period_start, period_end))
+    deliveries = cursor.fetchone()
+
+    cursor.execute("""
+        SELECT
+            a.amount,
+            COALESCE(SUM(CASE
+                WHEN ps.status IN ('Finalized', 'Paid')
+                THEN sa.deducted_amount ELSE 0
+            END), 0) AS settled_deductions
+        FROM advances a
+        LEFT JOIN statement_advances sa
+            ON sa.advance_id = a.advance_id
+        LEFT JOIN payment_statements ps
+            ON ps.statement_id = sa.statement_id
+        WHERE a.farmer_id = %s
+        GROUP BY a.advance_id, a.amount
+    """, (farmer_id,))
+    outstanding_balance = sum(
+        (
+            max(
+                Decimal("0"),
+                Decimal(str(row["amount"]))
+                - Decimal(str(row["settled_deductions"]))
+            )
+            for row in cursor.fetchall()
+        ),
+        Decimal("0")
+    )
+
+    eligibility = calculate_advance_eligibility(
+        total_earnings=deliveries["total_earnings"],
+        delivery_days=deliveries["delivery_days"],
+        lookback_days=settings["lookback_days"],
+        minimum_delivery_days=settings["minimum_delivery_days"],
+        minimum_percentage=settings["minimum_percentage"],
+        minimum_days_multiplier=settings["minimum_days_multiplier"],
+        maximum_percentage=settings["maximum_percentage"],
+        outstanding_balance=outstanding_balance
+    )
+    return {
+        "settings": settings,
+        "period_start": period_start,
+        "period_end": period_end,
+        "total_litres": deliveries["total_litres"],
+        "delivery_days": deliveries["delivery_days"],
+        "outstanding_balance": outstanding_balance,
+        "eligibility": eligibility
+    }
+
+
+def create_advance_notification(cursor, farmer_id, message,
+                                notification_type, application_id):
+    notification_id = create_farmer_notification(
+        cursor,
+        farmer_id,
+        message,
+        notification_type=notification_type,
+        related_record_id=application_id
+    )
+    cursor.execute("""
+        SELECT email
+        FROM farmers
+        WHERE farmer_id = %s
+    """, (farmer_id,))
+    farmer = cursor.fetchone()
+    return notification_id, farmer.get("email") if farmer else None
+
+
+def email_advance_notification(email, subject, message):
+    if not email:
+        return
+    try:
+        send_farmer_notification_email(email, subject, message)
+    except Exception:
+        app.logger.exception(
+            "Unable to send farmer advance notification email."
+        )
+
+
+def notify_farmer_event(cursor, farmer_id, message, notification_type,
+                        subject, delivery_id=None, related_record_id=None):
+    create_farmer_notification(
+        cursor,
+        farmer_id,
+        message,
+        notification_type=notification_type,
+        delivery_id=delivery_id,
+        related_record_id=related_record_id
+    )
+    cursor.execute("""
+        SELECT email
+        FROM farmers
+        WHERE farmer_id = %s
+    """, (farmer_id,))
+    farmer = cursor.fetchone()
+    if farmer and farmer["email"]:
+        try:
+            send_farmer_notification_email(
+                farmer["email"],
+                subject,
+                message
+            )
+        except Exception:
+            app.logger.exception(
+                "Unable to send farmer event notification email."
+            )
+
+
+def notify_statement_finalized(cursor, statement_ids):
+    placeholders = ",".join(["%s"] * len(statement_ids))
+    cursor.execute(f"""
+        SELECT ps.statement_id, ps.farmer_id, ps.period_start,
+               ps.period_end, ps.net_payable, f.email
+        FROM payment_statements ps
+        JOIN farmers f ON ps.farmer_id = f.farmer_id
+        WHERE ps.statement_id IN ({placeholders})
+    """, tuple(statement_ids))
+    statements = cursor.fetchall()
+    for statement in statements:
+        message = (
+            f"Payment statement STMT-{statement['statement_id']} for "
+            f"{statement['period_start'].strftime('%d/%m/%Y')} to "
+            f"{statement['period_end'].strftime('%d/%m/%Y')} has been finalized. "
+            f"Payable amount: ₹{statement['net_payable']}."
+        )
+        notify_farmer_event(
+            cursor,
+            statement["farmer_id"],
+            message,
+            "statement_finalized",
+            "Payment statement finalized",
+            related_record_id=statement["statement_id"]
+        )
+
+
+def split_sql_statements(sql_text):
+    statements = []
+    current = []
+    quote = None
+    index = 0
+    while index < len(sql_text):
+        char = sql_text[index]
+        next_char = sql_text[index + 1] if index + 1 < len(sql_text) else ""
+        if quote:
+            current.append(char)
+            if char == "\\" and next_char:
+                current.append(next_char)
+                index += 2
+                continue
+            if char == quote:
+                if next_char == quote:
+                    current.append(next_char)
+                    index += 2
+                    continue
+                quote = None
+            index += 1
+            continue
+        if char in ("'", '"', "`"):
+            quote = char
+            current.append(char)
+        elif char == ";" :
+            statement = "".join(current).strip()
+            if statement:
+                statements.append(statement)
+            current = []
+        else:
+            current.append(char)
+        index += 1
+    statement = "".join(current).strip()
+    if statement:
+        statements.append(statement)
+    return statements
 
 
 # --------------------------------------------------
@@ -368,7 +680,7 @@ def role_login(expected_role, template):
                 elif expected_role == "farmer":
                     return redirect(url_for("farmer_dashboard"))
 
-                elif expected_role == "secretary":
+                elif expected_role == "administrator":
                     return redirect(url_for("secretary_dashboard"))
 
             else:
@@ -522,7 +834,7 @@ def role_login(expected_role, template):
                 return render_template(template)
 
             # SECRETARY LOGIN
-            if expected_role == "secretary":
+            if expected_role == "administrator":
                 login_user(
                     User(
                         user["user_id"],
@@ -642,7 +954,6 @@ def verify_login_email_otp():
             """, (user_id,))
 
             connection.commit()
-
             session.pop("login_otp_user_id", None)
             session.pop("login_otp_role", None)
 
@@ -1251,7 +1562,8 @@ def farmer_reset_password():
 
 @app.route("/secretary-login", methods=["GET", "POST"])
 def secretary_login():
-    return role_login("secretary", "secretary_login.html")
+    session.pop("_flashes", None)
+    return role_login("administrator", "secretary_login.html")
 
 
 @app.route("/operator-forgot-password", methods=["GET", "POST"])
@@ -1621,10 +1933,10 @@ def reset_operator_password():
 @login_required
 def operator_dashboard():
 
-    if current_user.role not in ["operator", "secretary"]:
+    if current_user.role not in ["operator", "administrator"]:
         return "Access denied", 403
 
-    if current_user.role == "secretary":
+    if current_user.role == "administrator":
         return render_template("operator_dashboard.html")
 
     connection = get_connection()
@@ -2077,7 +2389,6 @@ def edit_operator_profile():
             form_values["country_code"] + mobile,
             current_user.id
         ))
-
         cursor.execute("""
             UPDATE dairies
             SET dairy_name = %s, address = %s
@@ -2088,6 +2399,15 @@ def edit_operator_profile():
             operator["dairy_id"]
         ))
 
+        connection.commit()
+        log_audit(
+            cursor,
+            current_user.id,
+            current_user.role,
+            "Dairy updated",
+            operator["dairy_id"],
+            f"Dairy {dairy_name}, address {address}"
+        )
         connection.commit()
         flash("Operator profile updated successfully!", "success")
         return redirect(url_for("operator_profile"))
@@ -2139,6 +2459,7 @@ def farmer_dashboard():
             SELECT
                 notification_id,
                 message,
+                notification_type,
                 created_at
             FROM farmer_notifications
             WHERE farmer_id = %s
@@ -2725,9 +3046,9 @@ def farmer_payment_statements():
                 net_payable,
                 status
             FROM payment_statements
-            WHERE farmer_id = %s
+            WHERE """ + " AND ".join(statement_conditions) + """
             ORDER BY period_start DESC
-        """, (farmer_id,))
+        """, tuple(statement_params))
 
         statements = cursor.fetchall()
 
@@ -2748,7 +3069,7 @@ def farmer_payment_statements():
 @login_required
 def secretary_dashboard():
 
-    if current_user.role != "secretary":
+    if current_user.role != "administrator":
         return "Access denied", 403
 
     selected_collection_date = request.args.get(
@@ -2964,11 +3285,1490 @@ def secretary_dashboard():
         dairy_collection_summaries=dairy_collection_summaries
     )
 
+
+@app.route("/administrator/audit-logs")
+@login_required
+def administrator_audit_logs():
+    if current_user.role != "administrator":
+        return "Access denied", 403
+    connection = get_connection()
+    if connection is None:
+        flash("Database connection failed.", "error")
+        return redirect(url_for("secretary_dashboard"))
+    cursor = connection.cursor(dictionary=True)
+    try:
+        cursor.execute("""
+            SELECT audit_id, user_id, user_role, action,
+                   related_record_id, change_info, created_at
+            FROM audit_logs
+            ORDER BY created_at DESC, audit_id DESC
+            LIMIT 1000
+        """)
+        logs = cursor.fetchall()
+    finally:
+        cursor.close()
+        connection.close()
+    return render_template("administrator_audit_logs.html", logs=logs)
+
+
+@app.route("/administrator/rate-settings", methods=["GET", "POST"])
+@login_required
+def administrator_rate_settings():
+    if current_user.role != "administrator":
+        return "Access denied", 403
+    connection = get_connection()
+    if connection is None:
+        flash("Database connection failed.", "error")
+        return redirect(url_for("secretary_dashboard"))
+    cursor = connection.cursor(dictionary=True)
+    try:
+        if request.method == "POST":
+            try:
+                rate_per_fat = Decimal(request.form.get("rate_per_fat", ""))
+                snf_rate = Decimal(request.form.get("snf_rate_per_snf", "0"))
+            except (InvalidOperation, TypeError):
+                flash("Enter valid rate values.", "error")
+                return redirect(url_for("administrator_rate_settings"))
+            pricing_mode = request.form.get("pricing_mode", "fat")
+            if pricing_mode not in ("fat", "snf", "combined"):
+                flash("Select a valid pricing mode.", "error")
+                return redirect(url_for("administrator_rate_settings"))
+            if rate_per_fat <= 0 or snf_rate < 0:
+                flash("Rates must be valid.", "error")
+                return redirect(url_for("administrator_rate_settings"))
+            cursor.execute("""
+                INSERT INTO milk_rates
+                    (rate_per_fat, snf_rate_per_snf, pricing_mode,
+                     effective_from, changed_by)
+                VALUES (%s, %s, %s, %s, %s)
+                ON DUPLICATE KEY UPDATE
+                    rate_per_fat = VALUES(rate_per_fat),
+                    snf_rate_per_snf = VALUES(snf_rate_per_snf),
+                    pricing_mode = VALUES(pricing_mode),
+                    changed_by = VALUES(changed_by)
+            """, (
+                rate_per_fat, snf_rate, pricing_mode,
+                date.today(), current_user.id
+            ))
+            connection.commit()
+            flash("Milk rate settings updated.", "success")
+            return redirect(url_for("administrator_rate_settings"))
+        cursor.execute("""
+            SELECT rate_per_fat, snf_rate_per_snf, pricing_mode,
+                   effective_from
+            FROM milk_rates
+            ORDER BY effective_from DESC, rate_id DESC
+            LIMIT 1
+        """)
+        rate_settings = cursor.fetchone()
+        if not rate_settings:
+            rate_settings = {
+                "rate_per_fat": Decimal("8.00"),
+                "snf_rate_per_snf": Decimal("0.00"),
+                "pricing_mode": "fat",
+                "effective_from": date.today()
+            }
+    finally:
+        cursor.close()
+        connection.close()
+    return render_template(
+        "administrator_rate_settings.html",
+        rate_settings=rate_settings
+    )
+
+
+@app.route("/administrator/database-backup", methods=["GET", "POST"])
+@login_required
+def administrator_database_backup():
+    if current_user.role != "administrator":
+        return "Access denied", 403
+    connection = get_connection()
+    if connection is None:
+        flash("Database connection failed.", "error")
+        return redirect(url_for("secretary_dashboard"))
+    cursor = connection.cursor(dictionary=True)
+    try:
+        if request.method == "POST" and request.form.get("action") == "download":
+            cursor.execute("SHOW TABLES")
+            table_rows = cursor.fetchall()
+            table_names = [
+                next(iter(row.values()))
+                for row in table_rows
+            ]
+            dump_lines = [
+                "-- Village Milk Collection database backup",
+                f"-- Generated: {datetime.now().isoformat()}",
+                "SET FOREIGN_KEY_CHECKS=0;",
+                "START TRANSACTION;"
+            ]
+            for table_name in table_names:
+                cursor.execute(f"SHOW COLUMNS FROM `{table_name}`")
+                column_rows = cursor.fetchall()
+                data_columns = [
+                    row["Field"]
+                    for row in column_rows
+                    if "GENERATED" not in str(row.get("Extra", "")).upper()
+                ]
+                column_list = ", ".join(
+                    f"`{column}`" for column in data_columns
+                )
+                cursor.execute(f"SHOW CREATE TABLE `{table_name}`")
+                create_row = cursor.fetchone()
+                create_sql = next(
+                    (value for key, value in create_row.items()
+                     if key.lower() != "table"),
+                    None
+                )
+                dump_lines.append(f"DROP TABLE IF EXISTS `{table_name}`;")
+                dump_lines.append(create_sql + ";")
+                cursor.execute(
+                    f"SELECT {column_list} FROM `{table_name}`"
+                )
+                rows = cursor.fetchall()
+                for row in rows:
+                    values = []
+                    for value in row.values():
+                        if value is None:
+                            values.append("NULL")
+                        elif isinstance(value, (date, datetime)):
+                            values.append("'" + value.isoformat() + "'")
+                        elif isinstance(value, (bytes, bytearray)):
+                            values.append("0x" + bytes(value).hex())
+                        elif isinstance(value, (int, float, Decimal)):
+                            values.append(str(value))
+                        else:
+                            values.append("'" + str(value).replace("'", "''") + "'")
+                    dump_lines.append(
+                        f"INSERT INTO `{table_name}` ({column_list}) "
+                        f"VALUES ({','.join(values)});"
+                    )
+            dump_lines.append("COMMIT;")
+            dump_lines.append("SET FOREIGN_KEY_CHECKS=1;")
+            dump_bytes = ("\n".join(dump_lines) + "\n").encode("utf-8")
+            return send_file(
+                BytesIO(dump_bytes),
+                as_attachment=True,
+                download_name=f"village_milk_backup_{date.today().isoformat()}.sql",
+                mimetype="application/sql"
+            )
+
+        if request.method == "POST" and request.form.get("action") == "restore":
+            if request.form.get("confirm_restore") != "yes":
+                flash("Confirm the restore before continuing.", "error")
+                return redirect(url_for("administrator_database_backup"))
+            restore_file = request.files.get("restore_file")
+            if restore_file is None:
+                flash("Select a SQL backup file.", "error")
+                return redirect(url_for("administrator_database_backup"))
+            restore_sql = restore_file.read().decode("utf-8")
+            restore_connection = mysql.connector.connect(
+                **DB_CONFIG,
+                use_pure=True,
+                client_flags=[ClientFlag.MULTI_STATEMENTS]
+            )
+            restore_cursor = restore_connection.cursor()
+            restore_cursor.execute("SET FOREIGN_KEY_CHECKS=0")
+            for statement in split_sql_statements(restore_sql):
+                restore_cursor.execute(statement)
+            restore_cursor.execute("SET FOREIGN_KEY_CHECKS=1")
+            restore_connection.commit()
+            restore_cursor.close()
+            restore_connection.close()
+            log_audit(
+                cursor, current_user.id, current_user.role,
+                "Database restored", change_info="SQL backup restore completed"
+            )
+            connection.commit()
+            flash("Database restore completed.", "success")
+            return redirect(url_for("administrator_database_backup"))
+    except Exception:
+        connection.rollback()
+        app.logger.exception("Database backup/restore error")
+        flash("Unable to complete database backup/restore.", "error")
+        return redirect(url_for("administrator_database_backup"))
+    finally:
+        cursor.close()
+        connection.close()
+    return render_template("administrator_database_backup.html")
+
+
+@app.route("/farmer/advances")
+@login_required
+def farmer_advances():
+    if current_user.role != "farmer":
+        return "Access denied", 403
+
+    farmer_id = get_logged_in_farmer_id()
+    if farmer_id is None:
+        flash("Farmer profile not found.", "error")
+        return redirect(url_for("home"))
+
+    connection = get_connection()
+    if connection is None:
+        flash("Database connection failed.", "error")
+        return redirect(url_for("farmer_dashboard"))
+
+    cursor = connection.cursor(dictionary=True)
+    try:
+        cursor.execute("""
+            SELECT farmer_id, dairy_id
+            FROM farmers
+            WHERE farmer_id = %s
+        """, (farmer_id,))
+        farmer = cursor.fetchone()
+        if not farmer:
+            flash("Farmer profile not found.", "error")
+            return redirect(url_for("home"))
+
+        eligibility_data = get_advance_eligibility(cursor, farmer_id)
+        cursor.execute("""
+            SELECT *
+            FROM advance_applications
+            WHERE farmer_id = %s
+            ORDER BY created_at DESC, application_id DESC
+        """, (farmer_id,))
+        applications = cursor.fetchall()
+
+        cursor.execute("""
+            SELECT p.application_id, p.payment_amount, p.payment_date,
+                   p.payment_method, p.reference_number,
+                   p.administrator_remarks, p.created_at
+            FROM advance_application_payments p
+            JOIN advance_applications aa
+                ON aa.application_id = p.application_id
+            WHERE aa.farmer_id = %s
+            ORDER BY p.payment_date DESC, p.payment_id DESC
+        """, (farmer_id,))
+        payments_by_application = {}
+        for payment in cursor.fetchall():
+            payments_by_application.setdefault(
+                payment["application_id"], []
+            ).append(payment)
+
+        active_application = any(
+            application["status"] in (
+                "Pending", "Approved", "Partially Paid"
+            )
+            for application in applications
+        )
+    finally:
+        cursor.close()
+        connection.close()
+
+    return render_template(
+        "farmer_advances.html",
+        eligibility_data=eligibility_data,
+        applications=applications,
+        payments_by_application=payments_by_application,
+        active_application=active_application
+    )
+
+
+@app.route("/farmer/advances/apply", methods=["POST"])
+@login_required
+def farmer_apply_for_advance():
+    if current_user.role != "farmer":
+        return "Access denied", 403
+
+    farmer_id = get_logged_in_farmer_id()
+    if farmer_id is None:
+        flash("Farmer profile not found.", "error")
+        return redirect(url_for("home"))
+
+    if request.form.get("accept_terms") != "yes":
+        flash("Review and accept the advance terms before applying.", "error")
+        return redirect(url_for("farmer_advances"))
+
+    try:
+        requested_amount = Decimal(request.form.get("requested_amount", ""))
+        if (
+            not requested_amount.is_finite()
+            or requested_amount <= 0
+            or requested_amount != requested_amount.quantize(Decimal("0.01"))
+        ):
+            raise InvalidOperation
+        requested_amount = as_money(requested_amount)
+    except (InvalidOperation, TypeError, ValueError):
+        flash("Enter a valid advance amount with at most two decimal places.", "error")
+        return redirect(url_for("farmer_advances"))
+
+    connection = get_connection()
+    if connection is None:
+        flash("Database connection failed.", "error")
+        return redirect(url_for("farmer_advances"))
+
+    cursor = connection.cursor(dictionary=True)
+    try:
+        connection.start_transaction()
+        cursor.execute("""
+            SELECT farmer_id, dairy_id
+            FROM farmers
+            WHERE farmer_id = %s
+            FOR UPDATE
+        """, (farmer_id,))
+        farmer = cursor.fetchone()
+        if not farmer:
+            connection.rollback()
+            flash("Farmer profile not found.", "error")
+            return redirect(url_for("home"))
+
+        cursor.execute("""
+            SELECT application_id
+            FROM advance_applications
+            WHERE farmer_id = %s
+              AND status IN ('Pending', 'Approved', 'Partially Paid')
+            LIMIT 1
+        """, (farmer_id,))
+        if cursor.fetchone():
+            connection.rollback()
+            flash(
+                "You already have an active advance application.",
+                "warning"
+            )
+            return redirect(url_for("farmer_advances"))
+
+        eligibility_data = get_advance_eligibility(cursor, farmer_id)
+        eligibility = eligibility_data["eligibility"]
+        if not eligibility.eligible:
+            connection.rollback()
+            flash(eligibility.reason, "error")
+            return redirect(url_for("farmer_advances"))
+        if not (
+            eligibility.minimum_amount
+            <= requested_amount
+            <= eligibility.maximum_amount
+        ):
+            connection.rollback()
+            flash(
+                "The requested amount must be within your current eligible range.",
+                "error"
+            )
+            return redirect(url_for("farmer_advances"))
+
+        settings = eligibility_data["settings"]
+        cursor.execute("""
+            INSERT INTO advance_applications (
+                farmer_id, dairy_id, period_start, period_end,
+                lookback_days, minimum_delivery_days, minimum_percentage,
+                minimum_days_multiplier, maximum_percentage,
+                eligible_delivery_days, total_earnings,
+                average_daily_earnings, outstanding_balance,
+                minimum_amount, maximum_amount, requested_amount,
+                terms_accepted_at
+            )
+            VALUES (
+                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP
+            )
+        """, (
+            farmer_id,
+            farmer["dairy_id"],
+            eligibility_data["period_start"],
+            eligibility_data["period_end"],
+            settings["lookback_days"],
+            settings["minimum_delivery_days"],
+            settings["minimum_percentage"],
+            settings["minimum_days_multiplier"],
+            settings["maximum_percentage"],
+            eligibility_data["delivery_days"],
+            eligibility.total_earnings,
+            eligibility.average_daily_earnings,
+            eligibility_data["outstanding_balance"],
+            eligibility.minimum_amount,
+            eligibility.maximum_amount,
+            requested_amount
+        ))
+        application_id = cursor.lastrowid
+        log_audit(
+            cursor, current_user.id, current_user.role,
+            "Advance application submitted", application_id,
+            f"Farmer {farmer_id}, requested amount {requested_amount}"
+        )
+        message = (
+            f"Your advance application #{application_id} for "
+            f"₹{requested_amount:.2f} was submitted for review."
+        )
+        _, farmer_email = create_advance_notification(
+            cursor, farmer_id, message,
+            "advance_application_submitted", application_id
+        )
+        connection.commit()
+        email_advance_notification(
+            farmer_email, "Advance application received", message
+        )
+        flash("Advance application submitted for review.", "success")
+        return redirect(url_for("farmer_advances"))
+    except mysql.connector.Error:
+        connection.rollback()
+        app.logger.exception("Unable to submit farmer advance application.")
+        flash("Unable to submit the advance application. Please try again.", "error")
+        return redirect(url_for("farmer_advances"))
+    finally:
+        cursor.close()
+        connection.close()
+
+
+@app.route(
+    "/farmer/advances/<int:application_id>/cancel",
+    methods=["POST"]
+)
+@login_required
+def farmer_cancel_advance_application(application_id):
+    if current_user.role != "farmer":
+        return "Access denied", 403
+
+    farmer_id = get_logged_in_farmer_id()
+    if farmer_id is None:
+        flash("Farmer profile not found.", "error")
+        return redirect(url_for("home"))
+    connection = get_connection()
+    if connection is None:
+        flash("Database connection failed.", "error")
+        return redirect(url_for("farmer_advances"))
+
+    cursor = connection.cursor(dictionary=True)
+    try:
+        connection.start_transaction()
+        cursor.execute("""
+            SELECT application_id, farmer_id, status
+            FROM advance_applications
+            WHERE application_id = %s
+              AND farmer_id = %s
+            FOR UPDATE
+        """, (application_id, farmer_id))
+        application = cursor.fetchone()
+        if not application:
+            connection.rollback()
+            return "Advance application not found.", 404
+        if application["status"] != "Pending":
+            connection.rollback()
+            flash("Only pending applications can be cancelled.", "error")
+            return redirect(url_for("farmer_advances"))
+
+        cursor.execute("""
+            UPDATE advance_applications
+            SET status = 'Cancelled', cancelled_at = CURRENT_TIMESTAMP
+            WHERE application_id = %s AND status = 'Pending'
+        """, (application_id,))
+        log_audit(
+            cursor, current_user.id, current_user.role,
+            "Advance application cancelled", application_id
+        )
+        message = f"Your advance application #{application_id} was cancelled."
+        _, farmer_email = create_advance_notification(
+            cursor, farmer_id, message,
+            "advance_application_cancelled", application_id
+        )
+        connection.commit()
+        email_advance_notification(
+            farmer_email, "Advance application cancelled", message
+        )
+        flash("Advance application cancelled.", "success")
+        return redirect(url_for("farmer_advances"))
+    except mysql.connector.Error:
+        connection.rollback()
+        app.logger.exception("Unable to cancel advance application.")
+        flash("Unable to cancel the application. Please try again.", "error")
+        return redirect(url_for("farmer_advances"))
+    finally:
+        cursor.close()
+        connection.close()
+
+
+@app.route("/administrator/advance-settings", methods=["GET", "POST"])
+@login_required
+def administrator_advance_settings():
+    if current_user.role != "administrator":
+        return "Access denied", 403
+
+    connection = get_connection()
+    if connection is None:
+        flash("Database connection failed.", "error")
+        return redirect(url_for("secretary_dashboard"))
+
+    cursor = connection.cursor(dictionary=True)
+    try:
+        if request.method == "POST":
+            try:
+                lookback_days = int(request.form.get("lookback_days", ""))
+                minimum_delivery_days = int(
+                    request.form.get("minimum_delivery_days", "")
+                )
+                minimum_days_multiplier = int(
+                    request.form.get("minimum_days_multiplier", "")
+                )
+                minimum_percentage = Decimal(
+                    request.form.get("minimum_percentage", "")
+                )
+                maximum_percentage = Decimal(
+                    request.form.get("maximum_percentage", "")
+                )
+            except (InvalidOperation, TypeError, ValueError):
+                flash("Enter valid advance eligibility settings.", "error")
+                return redirect(url_for("administrator_advance_settings"))
+
+            if (
+                lookback_days < 1
+                or lookback_days > 365
+                or minimum_delivery_days < 1
+                or minimum_delivery_days > lookback_days
+                or minimum_days_multiplier < 1
+                or minimum_days_multiplier > 365
+                or not minimum_percentage.is_finite()
+                or not maximum_percentage.is_finite()
+                or minimum_percentage <= 0
+                or minimum_percentage > 100
+                or maximum_percentage <= 0
+                or maximum_percentage > 100
+                or minimum_percentage != minimum_percentage.quantize(
+                    Decimal("0.01")
+                )
+                or maximum_percentage != maximum_percentage.quantize(
+                    Decimal("0.01")
+                )
+            ):
+                flash(
+                    "Settings must use valid days and percentages between 0 and 100.",
+                    "error"
+                )
+                return redirect(url_for("administrator_advance_settings"))
+
+            cursor.execute("""
+                INSERT INTO advance_eligibility_settings (
+                    settings_id, lookback_days, minimum_delivery_days,
+                    minimum_percentage, minimum_days_multiplier,
+                    maximum_percentage, updated_by
+                )
+                VALUES (1, %s, %s, %s, %s, %s, %s)
+                ON DUPLICATE KEY UPDATE
+                    lookback_days = VALUES(lookback_days),
+                    minimum_delivery_days = VALUES(minimum_delivery_days),
+                    minimum_percentage = VALUES(minimum_percentage),
+                    minimum_days_multiplier = VALUES(minimum_days_multiplier),
+                    maximum_percentage = VALUES(maximum_percentage),
+                    updated_by = VALUES(updated_by)
+            """, (
+                lookback_days,
+                minimum_delivery_days,
+                minimum_percentage,
+                minimum_days_multiplier,
+                maximum_percentage,
+                current_user.id
+            ))
+            log_audit(
+                cursor, current_user.id, current_user.role,
+                "Global advance eligibility settings updated", "global",
+                f"Lookback {lookback_days} days, minimum delivery days "
+                f"{minimum_delivery_days}, minimum {minimum_percentage}%, "
+                f"minimum multiplier {minimum_days_multiplier}, "
+                f"maximum {maximum_percentage}%"
+            )
+            connection.commit()
+            flash("Advance eligibility settings updated.", "success")
+            return redirect(url_for("administrator_advance_settings"))
+
+        settings = get_advance_settings(cursor)
+    finally:
+        cursor.close()
+        connection.close()
+
+    return render_template(
+        "administrator_advance_settings.html",
+        settings=settings
+    )
+
+
+@app.route(
+    "/operator/advance-applications",
+    endpoint="operator_advance_applications"
+)
+@app.route("/administrator/advance-applications")
+@login_required
+def administrator_advance_applications():
+    if current_user.role not in ("administrator", "operator"):
+        return "Access denied", 403
+
+    connection = get_connection()
+    if connection is None:
+        flash("Database connection failed.", "error")
+        return redirect(url_for("secretary_dashboard"))
+
+    cursor = connection.cursor(dictionary=True)
+    try:
+        selected_dairy_id = request.args.get("dairy_id", type=int)
+        if current_user.role == "administrator":
+            cursor.execute("""
+                SELECT d.dairy_id, d.dairy_name,
+                       COUNT(DISTINCT CASE
+                           WHEN aa.status IN (
+                               'Approved', 'Partially Paid', 'Paid'
+                           )
+                           THEN aa.farmer_id
+                       END) AS approved_farmer_count,
+                       COUNT(aa.application_id) AS application_count
+                FROM dairies d
+                LEFT JOIN advance_applications aa
+                    ON aa.dairy_id = d.dairy_id
+                WHERE d.created_by_user_id = %s
+                GROUP BY d.dairy_id, d.dairy_name
+                ORDER BY d.dairy_name
+            """, (current_user.id,))
+            owned_dairies = cursor.fetchall()
+            owned_dairies_by_id = {
+                dairy["dairy_id"]: dairy for dairy in owned_dairies
+            }
+            dairies = [
+                dairy for dairy in owned_dairies
+                if dairy["application_count"] > 0
+            ]
+            if selected_dairy_id:
+                selected_dairy = owned_dairies_by_id.get(selected_dairy_id)
+                if not selected_dairy:
+                    return "Dairy not found.", 404
+                if selected_dairy["application_count"] == 0:
+                    redirect_filters = {}
+                    requested_status = request.args.get("status")
+                    if requested_status:
+                        redirect_filters["status"] = requested_status
+                    return redirect(url_for(
+                        "administrator_advance_applications",
+                        **redirect_filters
+                    ))
+            conditions = ["da.created_by_user_id = %s"]
+            params = [current_user.id]
+        else:
+            cursor.execute("""
+                SELECT d.dairy_id, d.dairy_name
+                FROM operators o
+                JOIN dairies d ON d.dairy_id = o.dairy_id
+                WHERE o.user_id = %s
+            """, (current_user.id,))
+            assigned_dairy = cursor.fetchone()
+            if not assigned_dairy:
+                return "No dairy is assigned to this operator.", 403
+            dairies = [assigned_dairy]
+            if selected_dairy_id and selected_dairy_id != assigned_dairy["dairy_id"]:
+                return "Dairy not found.", 404
+            selected_dairy_id = assigned_dairy["dairy_id"]
+            conditions = ["aa.dairy_id = %s"]
+            params = [selected_dairy_id]
+
+        requested_status = request.args.get("status")
+        if requested_status is None or not requested_status.strip():
+            status_filter = (
+                "approved_advances"
+                if current_user.role == "administrator" and selected_dairy_id
+                else "all"
+            )
+        else:
+            status_filter = requested_status.strip()
+
+        valid_statuses = (
+            "Pending", "Approved", "Denied", "Cancelled",
+            "Partially Paid", "Paid"
+        )
+        valid_status_filters = ("all", "approved_advances", *valid_statuses)
+        if status_filter not in valid_status_filters:
+            status_filter = "all"
+
+        if current_user.role == "administrator" and selected_dairy_id:
+            conditions.append("aa.dairy_id = %s")
+            params.append(selected_dairy_id)
+        if status_filter == "approved_advances":
+            conditions.append(
+                "aa.status IN ('Approved', 'Partially Paid', 'Paid')"
+            )
+        elif status_filter not in ("all", ""):
+            conditions.append("aa.status = %s")
+            params.append(status_filter)
+
+        if current_user.role == "administrator" and not selected_dairy_id:
+            applications = []
+        else:
+            cursor.execute("""
+                SELECT aa.application_id, aa.farmer_id, aa.requested_amount,
+                       aa.approved_amount, aa.paid_amount, aa.status,
+                       aa.created_at, f.name AS farmer_name,
+                       f.dairy_farmer_no, da.dairy_name
+                FROM advance_applications aa
+                JOIN farmers f ON f.farmer_id = aa.farmer_id
+                JOIN dairies da ON da.dairy_id = aa.dairy_id
+                WHERE """ + " AND ".join(conditions) + """
+                ORDER BY
+                    CASE aa.status WHEN 'Pending' THEN 0 ELSE 1 END,
+                    aa.created_at DESC, aa.application_id DESC
+            """, tuple(params))
+            applications = cursor.fetchall()
+    finally:
+        cursor.close()
+        connection.close()
+
+    return render_template(
+        "administrator_advance_applications.html",
+        dairies=dairies,
+        applications=applications,
+        selected_dairy_id=selected_dairy_id,
+        status_filter=status_filter,
+        valid_statuses=valid_statuses
+    )
+
+
+@app.route(
+    "/operator/advance-applications/<int:application_id>",
+    endpoint="operator_advance_application_detail"
+)
+@app.route("/administrator/advance-applications/<int:application_id>")
+@login_required
+def administrator_advance_application_detail(application_id):
+    if current_user.role not in ("administrator", "operator"):
+        return "Access denied", 403
+
+    connection = get_connection()
+    if connection is None:
+        flash("Database connection failed.", "error")
+        return redirect(url_for("administrator_advance_applications"))
+
+    cursor = connection.cursor(dictionary=True)
+    try:
+        if current_user.role == "administrator":
+            cursor.execute("""
+                SELECT aa.*, f.name AS farmer_name, f.dairy_farmer_no,
+                       da.dairy_name
+                FROM advance_applications aa
+                JOIN farmers f ON f.farmer_id = aa.farmer_id
+                JOIN dairies da ON da.dairy_id = aa.dairy_id
+                WHERE aa.application_id = %s
+                  AND da.created_by_user_id = %s
+            """, (application_id, current_user.id))
+        else:
+            cursor.execute("""
+                SELECT aa.*, f.name AS farmer_name, f.dairy_farmer_no,
+                       da.dairy_name
+                FROM advance_applications aa
+                JOIN farmers f ON f.farmer_id = aa.farmer_id
+                JOIN dairies da ON da.dairy_id = aa.dairy_id
+                JOIN operators o ON o.dairy_id = aa.dairy_id
+                WHERE aa.application_id = %s
+                  AND o.user_id = %s
+            """, (application_id, current_user.id))
+        application = cursor.fetchone()
+        if not application:
+            return "Advance application not found.", 404
+
+        cursor.execute("""
+            SELECT p.payment_amount, p.payment_date, p.payment_method,
+                   p.reference_number, p.administrator_remarks,
+                   p.created_at, u.username AS recorded_by
+            FROM advance_application_payments p
+            JOIN users u ON u.user_id = p.recorded_by
+            WHERE p.application_id = %s
+            ORDER BY p.payment_date DESC, p.payment_id DESC
+        """, (application_id,))
+        payments = cursor.fetchall()
+    finally:
+        cursor.close()
+        connection.close()
+
+    return render_template(
+        "administrator_advance_application_detail.html",
+        application=application,
+        payments=payments,
+        payment_methods=PAYMENT_METHOD_OPTIONS,
+        payment_token=str(uuid.uuid4()),
+        today=date.today()
+    )
+
+
+@app.route(
+    "/administrator/advance-applications/<int:application_id>/decision",
+    methods=["POST"]
+)
+@login_required
+def administrator_decide_advance_application(application_id):
+    if current_user.role != "administrator":
+        return "Access denied", 403
+
+    decision = request.form.get("decision", "")
+    remarks = request.form.get("administrator_remarks", "").strip()
+    if decision not in ("approve", "deny") or len(remarks) > 2000:
+        flash("Enter a valid decision and remarks.", "error")
+        return redirect(url_for(
+            "administrator_advance_application_detail",
+            application_id=application_id
+        ))
+
+    connection = get_connection()
+    if connection is None:
+        flash("Database connection failed.", "error")
+        return redirect(url_for("administrator_advance_applications"))
+
+    cursor = connection.cursor(dictionary=True)
+    try:
+        connection.start_transaction()
+        cursor.execute("""
+            SELECT aa.application_id, aa.farmer_id, aa.requested_amount,
+                   aa.status
+            FROM advance_applications aa
+            JOIN dairies da ON da.dairy_id = aa.dairy_id
+            WHERE aa.application_id = %s
+              AND da.created_by_user_id = %s
+            FOR UPDATE
+        """, (application_id, current_user.id))
+        application = cursor.fetchone()
+        if not application:
+            connection.rollback()
+            return "Advance application not found.", 404
+        if application["status"] != "Pending":
+            connection.rollback()
+            flash("This application has already been reviewed.", "warning")
+            return redirect(url_for(
+                "administrator_advance_application_detail",
+                application_id=application_id
+            ))
+
+        status = "Approved" if decision == "approve" else "Denied"
+        approved_amount = (
+            application["requested_amount"] if decision == "approve" else None
+        )
+        cursor.execute("""
+            UPDATE advance_applications
+            SET status = %s, approved_amount = %s,
+                administrator_remarks = %s, reviewed_by = %s,
+                reviewed_at = CURRENT_TIMESTAMP
+            WHERE application_id = %s AND status = 'Pending'
+        """, (
+            status, approved_amount, remarks or None,
+            current_user.id, application_id
+        ))
+        log_audit(
+            cursor, current_user.id, current_user.role,
+            f"Advance application {status.lower()}", application_id,
+            remarks or None
+        )
+        if decision == "approve":
+            message = (
+                f"Your advance application #{application_id} was approved "
+                f"for ₹{Decimal(str(approved_amount)):.2f}."
+            )
+        else:
+            message = f"Your advance application #{application_id} was denied."
+        notification_type = (
+            "advance_application_approved"
+            if decision == "approve"
+            else "advance_application_denied"
+        )
+        _, farmer_email = create_advance_notification(
+            cursor, application["farmer_id"], message,
+            notification_type,
+            application_id
+        )
+        connection.commit()
+        email_advance_notification(
+            farmer_email,
+            "Advance application " + status.lower(),
+            message
+        )
+        flash(
+            "Advance application " + status.lower() + ".",
+            "success"
+        )
+        return redirect(url_for(
+            "administrator_advance_application_detail",
+            application_id=application_id
+        ))
+    except mysql.connector.Error:
+        connection.rollback()
+        app.logger.exception("Unable to review advance application.")
+        flash("Unable to save the decision. Please try again.", "error")
+        return redirect(url_for(
+            "administrator_advance_application_detail",
+            application_id=application_id
+        ))
+    finally:
+        cursor.close()
+        connection.close()
+
+
+@app.route(
+    "/administrator/advance-applications/<int:application_id>/payments",
+    methods=["POST"]
+)
+@login_required
+def administrator_record_advance_application_payment(application_id):
+    if current_user.role != "administrator":
+        return "Access denied", 403
+
+    payment_token = request.form.get("submission_token", "").strip()
+    try:
+        payment_token = str(uuid.UUID(payment_token))
+        payment_amount = Decimal(request.form.get("payment_amount", ""))
+        payment_date = date.fromisoformat(request.form.get("payment_date", ""))
+        if (
+            not payment_amount.is_finite()
+            or payment_amount <= 0
+            or payment_amount != payment_amount.quantize(Decimal("0.01"))
+        ):
+            raise InvalidOperation
+        payment_amount = as_money(payment_amount)
+    except (InvalidOperation, TypeError, ValueError, AttributeError):
+        flash("Enter a valid amount, date, and payment form token.", "error")
+        return redirect(url_for(
+            "administrator_advance_application_detail",
+            application_id=application_id
+        ))
+
+    payment_method = request.form.get("payment_method", "")
+    reference_number = request.form.get("reference_number", "").strip()
+    remarks = request.form.get("administrator_remarks", "").strip()
+    if (
+        payment_method not in PAYMENT_METHOD_OPTIONS
+        or payment_date > date.today()
+        or len(reference_number) > 100
+        or len(remarks) > 2000
+    ):
+        flash("Enter valid payment details.", "error")
+        return redirect(url_for(
+            "administrator_advance_application_detail",
+            application_id=application_id
+        ))
+
+    connection = get_connection()
+    if connection is None:
+        flash("Database connection failed.", "error")
+        return redirect(url_for("administrator_advance_applications"))
+
+    cursor = connection.cursor(dictionary=True)
+    try:
+        connection.start_transaction()
+        cursor.execute("""
+            SELECT aa.application_id, aa.farmer_id, aa.status,
+                   aa.approved_amount, aa.paid_amount
+            FROM advance_applications aa
+            JOIN dairies da ON da.dairy_id = aa.dairy_id
+            WHERE aa.application_id = %s
+              AND da.created_by_user_id = %s
+            FOR UPDATE
+        """, (application_id, current_user.id))
+        application = cursor.fetchone()
+        if not application:
+            connection.rollback()
+            return "Advance application not found.", 404
+
+        cursor.execute("""
+            SELECT payment_id
+            FROM advance_application_payments
+            WHERE submission_token = %s
+        """, (payment_token,))
+        if cursor.fetchone():
+            connection.rollback()
+            flash("This payment form was already submitted.", "warning")
+            return redirect(url_for(
+                "administrator_advance_application_detail",
+                application_id=application_id
+            ))
+
+        if application["status"] not in ("Approved", "Partially Paid"):
+            connection.rollback()
+            flash("Only approved applications can receive payments.", "error")
+            return redirect(url_for(
+                "administrator_advance_application_detail",
+                application_id=application_id
+            ))
+
+        remaining = (
+            Decimal(str(application["approved_amount"]))
+            - Decimal(str(application["paid_amount"]))
+        )
+        if payment_amount > remaining:
+            connection.rollback()
+            flash(
+                f"Payment cannot exceed the unpaid balance of ₹{remaining:.2f}.",
+                "error"
+            )
+            return redirect(url_for(
+                "administrator_advance_application_detail",
+                application_id=application_id
+            ))
+
+        cursor.execute("""
+            INSERT INTO advances (
+                farmer_id, advance_date, amount, recorded_by
+            )
+            VALUES (%s, %s, %s, %s)
+        """, (
+            application["farmer_id"],
+            payment_date,
+            payment_amount,
+            current_user.id
+        ))
+        advance_id = cursor.lastrowid
+        cursor.execute("""
+            INSERT INTO advance_application_payments (
+                application_id, advance_id, payment_amount, payment_date,
+                payment_method, reference_number, administrator_remarks,
+                recorded_by, submission_token
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """, (
+            application_id,
+            advance_id,
+            payment_amount,
+            payment_date,
+            payment_method,
+            reference_number or None,
+            remarks or None,
+            current_user.id,
+            payment_token
+        ))
+        new_paid_amount = (
+            Decimal(str(application["paid_amount"])) + payment_amount
+        )
+        new_status = (
+            "Paid"
+            if new_paid_amount >= Decimal(str(application["approved_amount"]))
+            else "Partially Paid"
+        )
+        cursor.execute("""
+            UPDATE advance_applications
+            SET paid_amount = %s, status = %s,
+                last_payment_date = %s, last_payment_method = %s,
+                last_transaction_reference = %s
+            WHERE application_id = %s
+        """, (
+            new_paid_amount,
+            new_status,
+            payment_date,
+            payment_method,
+            reference_number or None,
+            application_id
+        ))
+        log_audit(
+            cursor, current_user.id, current_user.role,
+            "Advance payment recorded", advance_id,
+            f"Application {application_id}, amount {payment_amount}, "
+            f"method {payment_method}"
+        )
+        message = (
+            f"An advance payment of ₹{payment_amount:.2f} was recorded for "
+            f"application #{application_id}. Unpaid approved balance: "
+            f"₹{max(Decimal('0'), Decimal(str(application['approved_amount'])) - new_paid_amount):.2f}."
+        )
+        _, farmer_email = create_advance_notification(
+            cursor, application["farmer_id"], message,
+            "advance_payment_recorded", application_id
+        )
+        connection.commit()
+        email_advance_notification(
+            farmer_email, "Advance payment recorded", message
+        )
+        flash("Advance payment recorded successfully.", "success")
+        return redirect(url_for(
+            "administrator_advance_application_detail",
+            application_id=application_id
+        ))
+    except mysql.connector.Error:
+        connection.rollback()
+        app.logger.exception("Unable to record advance application payment.")
+        flash("Unable to record the payment. Please try again.", "error")
+        return redirect(url_for(
+            "administrator_advance_application_detail",
+            application_id=application_id
+        ))
+    finally:
+        cursor.close()
+        connection.close()
+
+
+@app.route("/administrator/record-advance", methods=["GET", "POST"])
+@login_required
+def administrator_record_advance():
+    if current_user.role != "administrator":
+        return "Access denied", 403
+    connection = get_connection()
+    if connection is None:
+        flash("Database connection failed.", "error")
+        return redirect(url_for("secretary_dashboard"))
+    cursor = connection.cursor(dictionary=True)
+    try:
+        cursor.execute("""
+            SELECT DISTINCT d.dairy_id, d.dairy_name
+            FROM dairies d
+            JOIN farmers f ON f.dairy_id = d.dairy_id
+            JOIN advance_applications aa
+                ON aa.farmer_id = f.farmer_id
+               AND aa.dairy_id = d.dairy_id
+            WHERE d.created_by_user_id = %s
+              AND aa.status IN ('Approved', 'Partially Paid')
+            ORDER BY d.dairy_name
+        """, (current_user.id,))
+        dairies = cursor.fetchall()
+        if request.method == "POST":
+            selected_dairy_id = request.form.get("dairy_id", type=int)
+        else:
+            selected_dairy_id = request.args.get("dairy_id", type=int)
+
+        available_dairy_ids = {
+            dairy["dairy_id"] for dairy in dairies
+        }
+        if selected_dairy_id not in available_dairy_ids:
+            if request.method == "POST":
+                flash(
+                    "Select a dairy with an approved advance application.",
+                    "error"
+                )
+                return redirect(url_for("administrator_record_advance"))
+            selected_dairy_id = None
+
+        farmers = []
+        if selected_dairy_id:
+            cursor.execute("""
+                SELECT DISTINCT f.farmer_id, f.dairy_farmer_no, f.name
+                FROM farmers f
+                JOIN dairies d ON d.dairy_id = f.dairy_id
+                JOIN advance_applications aa
+                    ON aa.farmer_id = f.farmer_id
+                   AND aa.dairy_id = f.dairy_id
+                WHERE f.dairy_id = %s
+                  AND d.created_by_user_id = %s
+                  AND aa.status IN ('Approved', 'Partially Paid')
+                ORDER BY name
+            """, (selected_dairy_id, current_user.id))
+            farmers = cursor.fetchall()
+        if request.method == "POST":
+            farmer_id = request.form.get("farmer_id", type=int)
+            advance_date = request.form.get("advance_date", "")
+            if not farmer_id or not any(
+                farmer["farmer_id"] == farmer_id for farmer in farmers
+            ):
+                flash(
+                    "Select a farmer with an approved advance application.",
+                    "error"
+                )
+                return redirect(url_for(
+                    "administrator_record_advance",
+                    dairy_id=selected_dairy_id
+                ))
+            try:
+                advance_amount = Decimal(request.form.get("amount", ""))
+                advance_date = date.fromisoformat(advance_date)
+            except (InvalidOperation, TypeError, ValueError):
+                flash("Enter a valid advance amount and date.", "error")
+                return redirect(url_for("administrator_record_advance"))
+            if advance_amount <= 0:
+                flash("Advance amount must be greater than zero.", "error")
+                return redirect(url_for("administrator_record_advance"))
+            cursor.execute("""
+                INSERT INTO advances (
+                    farmer_id, advance_date, amount, recorded_by
+                )
+                VALUES (%s, %s, %s, %s)
+            """, (
+                farmer_id, advance_date, advance_amount, current_user.id
+            ))
+            advance_id = cursor.lastrowid
+            log_audit(
+                cursor, current_user.id, current_user.role,
+                "Advance recorded", advance_id,
+                f"Farmer {farmer_id}, date {advance_date}, amount {advance_amount}"
+            )
+            connection.commit()
+            message = (
+                f"Advance of ₹{advance_amount:.2f} recorded for "
+                f"{advance_date.strftime('%d/%m/%Y')}."
+            )
+            notify_farmer_event(
+                cursor, farmer_id, message, "advance",
+                "Advance recorded", related_record_id=advance_id
+            )
+            connection.commit()
+            flash("Advance recorded successfully.", "success")
+            return redirect(url_for(
+                "administrator_record_advance",
+                dairy_id=selected_dairy_id
+            ))
+    finally:
+        cursor.close()
+        connection.close()
+    return render_template(
+        "administrator_record_advance.html",
+        dairies=dairies,
+        farmers=farmers,
+        selected_dairy_id=selected_dairy_id
+    )
+
+
+@app.route("/cancel-delivery/<int:delivery_id>", methods=["GET", "POST"])
+@login_required
+def cancel_delivery(delivery_id):
+    if current_user.role != "operator":
+        return "Access denied", 403
+    connection = get_connection()
+    if connection is None:
+        flash("Database connection failed.", "error")
+        return redirect(url_for("operator_dashboard"))
+    cursor = connection.cursor(dictionary=True)
+    try:
+        cursor.execute("""
+            SELECT o.dairy_id
+            FROM operators o
+            WHERE o.user_id = %s
+        """, (current_user.id,))
+        operator = cursor.fetchone()
+        if not operator:
+            flash("No dairy is assigned to this operator.", "error")
+            return redirect(url_for("operator_dashboard"))
+        cursor.execute("""
+            SELECT d.delivery_id, d.farmer_id, d.delivery_date, d.shift,
+                   d.litres, d.fat, d.amount, d.status,
+                   f.name AS farmer_name, f.dairy_id
+            FROM deliveries d
+            JOIN farmers f ON d.farmer_id = f.farmer_id
+            WHERE d.delivery_id = %s
+        """, (delivery_id,))
+        delivery = cursor.fetchone()
+        if not delivery or delivery["dairy_id"] != operator["dairy_id"]:
+            flash("Delivery not found for your dairy.", "error")
+            return redirect(url_for("daily_report"))
+        if request.method == "POST":
+            reason = request.form.get("reason", "").strip()
+            if not reason:
+                flash("Enter a cancellation reason.", "error")
+                return redirect(url_for("cancel_delivery", delivery_id=delivery_id))
+            cursor.execute("""
+                INSERT INTO delivery_cancellations
+                    (delivery_id, reason, cancelled_by)
+                VALUES (%s, %s, %s)
+            """, (delivery_id, reason, current_user.id))
+            cursor.execute("""
+                UPDATE deliveries
+                SET status = 'Rejected', amount = 0
+                WHERE delivery_id = %s
+            """, (delivery_id,))
+            log_audit(
+                cursor, current_user.id, current_user.role,
+                "Milk delivery cancelled", delivery_id,
+                f"Reason {reason}, farmer {delivery['farmer_id']}"
+            )
+            connection.commit()
+            message = (
+                f"Milk delivery {delivery_id} for "
+                f"{delivery['delivery_date'].strftime('%d/%m/%Y')} "
+                f"was cancelled. Reason: {reason}"
+            )
+            notify_farmer_event(
+                cursor, delivery["farmer_id"], message,
+                "delivery_cancelled", "Milk delivery cancelled",
+                delivery_id=delivery_id, related_record_id=delivery_id
+            )
+            connection.commit()
+            flash("Delivery cancelled.", "success")
+            return redirect(url_for("daily_report"))
+    finally:
+        cursor.close()
+        connection.close()
+    return render_template("cancel_delivery.html", delivery=delivery)
+
+
+@app.route("/complaints", methods=["GET", "POST"])
+@login_required
+def complaints():
+    if current_user.role not in ("farmer", "operator", "administrator"):
+        return "Access denied", 403
+    connection = get_connection()
+    if connection is None:
+        flash("Database connection failed.", "error")
+        return redirect(url_for("farmer_dashboard" if current_user.role == "farmer"
+                                else "operator_dashboard"
+                                if current_user.role == "operator"
+                                else "secretary_dashboard"))
+    cursor = connection.cursor(dictionary=True)
+    try:
+        if request.method == "POST" and current_user.role == "farmer":
+            category = request.form.get("category", "").strip()
+            subject = request.form.get("subject", "").strip()
+            description = request.form.get("description", "").strip()
+            if category not in ("Incorrect milk quantity", "Incorrect fat/SNF",
+                                "Missing delivery", "Incorrect payment",
+                                "Other") or not subject or not description:
+                flash("Enter a valid complaint category, subject and description.", "error")
+                return redirect(url_for("complaints"))
+            cursor.execute("""
+                SELECT farmer_id, dairy_id
+                FROM farmers
+                WHERE user_id = %s
+            """, (current_user.id,))
+            farmer = cursor.fetchone()
+            if not farmer:
+                flash("Farmer profile not found.", "error")
+                return redirect(url_for("complaints"))
+            cursor.execute("""
+                INSERT INTO complaints
+                    (farmer_id, dairy_id, category, subject, description)
+                VALUES (%s, %s, %s, %s, %s)
+            """, (
+                farmer["farmer_id"], farmer["dairy_id"], category,
+                subject, description
+            ))
+            connection.commit()
+            flash("Complaint submitted.", "success")
+            return redirect(url_for("complaints"))
+
+        if request.method == "POST" and current_user.role in ("operator", "administrator"):
+            complaint_id = request.form.get("complaint_id", type=int)
+            response_text = request.form.get("response", "").strip()
+            status = request.form.get("status", "").strip()
+            if not complaint_id or not response_text or status not in (
+                "Open", "In Progress", "Resolved", "Closed"
+            ):
+                flash("Enter a response and valid status.", "error")
+                return redirect(url_for("complaints"))
+            if current_user.role == "operator":
+                cursor.execute("""
+                    SELECT o.dairy_id
+                    FROM operators o
+                    WHERE o.user_id = %s
+                """, (current_user.id,))
+                operator = cursor.fetchone()
+                if not operator:
+                    flash("No dairy is assigned to this operator.", "error")
+                    return redirect(url_for("complaints"))
+                cursor.execute("""
+                    SELECT complaint_id
+                    FROM complaints
+                    WHERE complaint_id = %s AND dairy_id = %s
+                """, (complaint_id, operator["dairy_id"]))
+                if not cursor.fetchone():
+                    flash("Complaint not found for your dairy.", "error")
+                    return redirect(url_for("complaints"))
+            else:
+                cursor.execute("""
+                    SELECT complaint_id FROM complaints WHERE complaint_id = %s
+                """, (complaint_id,))
+                if not cursor.fetchone():
+                    flash("Complaint not found.", "error")
+                    return redirect(url_for("complaints"))
+            cursor.execute("""
+                INSERT INTO complaint_responses
+                    (complaint_id, responder_user_id, responder_role, response)
+                VALUES (%s, %s, %s, %s)
+            """, (
+                complaint_id, current_user.id, current_user.role, response_text
+            ))
+            cursor.execute("""
+                UPDATE complaints
+                SET status = %s,
+                    assigned_operator_id = CASE
+                        WHEN %s = 'operator' THEN %s
+                        ELSE assigned_operator_id
+                    END
+                WHERE complaint_id = %s
+            """, (
+                status, current_user.role, current_user.id, complaint_id
+            ))
+            connection.commit()
+            cursor.execute("""
+                SELECT c.farmer_id, f.email, c.subject
+                FROM complaints c
+                JOIN farmers f ON c.farmer_id = f.farmer_id
+                WHERE c.complaint_id = %s
+            """, (complaint_id,))
+            complaint_farmer = cursor.fetchone()
+            if complaint_farmer:
+                notify_farmer_event(
+                    cursor,
+                    complaint_farmer["farmer_id"],
+                    f"Complaint response added for: {complaint_farmer['subject']}. "
+                    f"Status: {status}.",
+                    "complaint_response",
+                    "Complaint response",
+                    related_record_id=complaint_id
+                )
+            connection.commit()
+            flash("Complaint response saved.", "success")
+            return redirect(url_for("complaints"))
+
+        if current_user.role == "farmer":
+            cursor.execute("""
+                SELECT farmer_id FROM farmers WHERE user_id = %s
+            """, (current_user.id,))
+            farmer = cursor.fetchone()
+            if not farmer:
+                flash("Farmer profile not found.", "error")
+                return redirect(url_for("farmer_dashboard"))
+            cursor.execute("""
+                SELECT complaint_id, category, subject, description, status,
+                       created_at, updated_at
+                FROM complaints
+                WHERE farmer_id = %s
+                ORDER BY created_at DESC
+            """, (farmer["farmer_id"],))
+            complaint_rows = cursor.fetchall()
+        elif current_user.role == "operator":
+            cursor.execute("""
+                SELECT dairy_id FROM operators WHERE user_id = %s
+            """, (current_user.id,))
+            operator = cursor.fetchone()
+            if not operator:
+                flash("No dairy is assigned to this operator.", "error")
+                return redirect(url_for("operator_dashboard"))
+            cursor.execute("""
+                SELECT c.complaint_id, c.category, c.subject, c.description,
+                       c.status, c.created_at, c.updated_at,
+                       f.name AS farmer_name, f.dairy_farmer_no
+                FROM complaints c
+                JOIN farmers f ON c.farmer_id = f.farmer_id
+                WHERE c.dairy_id = %s
+                ORDER BY c.created_at DESC
+            """, (operator["dairy_id"],))
+            complaint_rows = cursor.fetchall()
+        else:
+            cursor.execute("""
+                SELECT c.complaint_id, c.category, c.subject, c.description,
+                       c.status, c.created_at, c.updated_at,
+                       f.name AS farmer_name, f.dairy_farmer_no,
+                       d.dairy_name
+                FROM complaints c
+                JOIN farmers f ON c.farmer_id = f.farmer_id
+                JOIN dairies d ON c.dairy_id = d.dairy_id
+                WHERE d.created_by_user_id = %s
+                ORDER BY c.created_at DESC
+            """, (current_user.id,))
+            complaint_rows = cursor.fetchall()
+
+        complaint_ids = [item["complaint_id"] for item in complaint_rows]
+        responses = []
+        if complaint_ids:
+            placeholders = ",".join(["%s"] * len(complaint_ids))
+            cursor.execute(f"""
+                SELECT complaint_id, responder_role, response, created_at
+                FROM complaint_responses
+                WHERE complaint_id IN ({placeholders})
+                ORDER BY created_at
+            """, tuple(complaint_ids))
+            responses = cursor.fetchall()
+    except Exception:
+        connection.rollback()
+        app.logger.exception("Complaint management error")
+        flash("Unable to process complaints.", "error")
+        return redirect(url_for("farmer_dashboard" if current_user.role == "farmer"
+                                else "operator_dashboard"
+                                if current_user.role == "operator"
+                                else "secretary_dashboard"))
+    finally:
+        cursor.close()
+        connection.close()
+    return render_template(
+        "complaints.html",
+        complaints=complaint_rows,
+        responses=responses,
+        role=current_user.role
+    )
+
 @app.route("/secretary/dairies")
 @login_required
 def secretary_dairy_list():
 
-    if current_user.role != "secretary":
+    if current_user.role != "administrator":
         return "Access denied", 403
 
     connection = get_connection()
@@ -3031,7 +4831,7 @@ def secretary_dairy_list():
 @login_required
 def secretary_dairy_details(dairy_id):
 
-    if current_user.role != "secretary":
+    if current_user.role != "administrator":
         return "Access denied", 403
 
     connection = get_connection()
@@ -3198,7 +4998,7 @@ def summarize_collection_records(records):
 @app.route("/secretary/dairy/<int:dairy_id>/collection-report")
 @login_required
 def secretary_dairy_collection_detail(dairy_id):
-    if current_user.role != "secretary":
+    if current_user.role != "administrator":
         return "Access denied", 403
 
     selected_collection_date_value = request.args.get(
@@ -3312,7 +5112,7 @@ def secretary_dairy_collection_detail(dairy_id):
 @login_required
 def create_dairy_operator():
 
-    if current_user.role != "secretary":
+    if current_user.role != "administrator":
         return "Access denied", 403
 
     if request.method == "POST":
@@ -3486,6 +5286,15 @@ def create_dairy_operator():
             # Save all changes
             current_step = "Committing transaction"
 
+            connection.commit()
+            log_audit(
+                cursor,
+                current_user.id,
+                current_user.role,
+                "Dairy created",
+                dairy_id,
+                f"Dairy {dairy_name}, code {dairy_code}, operator {operator_name}"
+            )
             connection.commit()
 
             flash(
@@ -3769,8 +5578,18 @@ def add_farmer():
                 email,
                 dairy_id
             ))
+            farmer_id = cursor.lastrowid
 
             # 7. Commit transaction
+            connection.commit()
+            log_audit(
+                cursor,
+                current_user.id,
+                current_user.role,
+                "Farmer created",
+                farmer_id,
+                f"Dairy {dairy_id}, farmer {name}, number {dairy_farmer_no}"
+            )
             connection.commit()
 
             flash(
@@ -3808,7 +5627,7 @@ def add_farmer():
 @login_required
 def check_username():
 
-    if current_user.role not in ("operator", "secretary"):
+    if current_user.role not in ("operator", "administrator"):
         return jsonify({"error": "Access denied"}), 403
 
     username = request.args.get("username", "")
@@ -3859,7 +5678,7 @@ def check_username():
 @login_required
 def check_dairy_name():
 
-    if current_user.role != "secretary":
+    if current_user.role != "administrator":
         return jsonify({"error": "Access denied"}), 403
 
     dairy_name = request.args.get("dairy_name", "").strip()
@@ -4068,6 +5887,15 @@ def deactivate_farmer():
         """, (new_status, farmer["user_id"]))
 
         connection.commit()
+        log_audit(
+            cursor,
+            current_user.id,
+            current_user.role,
+            "Farmer account status changed",
+            farmer["farmer_id"],
+            f"Action {action}, farmer {farmer['name']}"
+        )
+        connection.commit()
 
         if action == "deactivate":
             flash(f"{farmer['name']} account deactivated successfully!")
@@ -4096,7 +5924,7 @@ def deactivate_farmer():
 @app.route("/view-farmers")
 @login_required
 def view_farmers():
-    if current_user.role not in ["operator", "secretary"]:
+    if current_user.role not in ["operator", "administrator"]:
         return "Access denied", 403
 
     search = request.args.get("search", "").strip()
@@ -4366,7 +6194,7 @@ def view_farmers():
 @app.route("/farmer/<int:farmer_id>/collection-records")
 @login_required
 def farmer_collection_records(farmer_id):
-    if current_user.role not in ["operator", "secretary"]:
+    if current_user.role not in ["operator", "administrator"]:
         return "Access denied", 403
 
     connection = get_connection()
@@ -4376,7 +6204,7 @@ def farmer_collection_records(farmer_id):
 
     cursor = connection.cursor(dictionary=True)
     try:
-        if current_user.role == "secretary":
+        if current_user.role == "administrator":
             cursor.execute("""
                 SELECT
                     f.farmer_id,
@@ -4703,6 +6531,15 @@ def edit_farmer(farmer_id):
         ))
 
         connection.commit()
+        log_audit(
+            cursor,
+            current_user.id,
+            current_user.role,
+            "Farmer updated",
+            farmer_id,
+            f"Farmer {farmer_id}, name {name}, phone {phone}, email {email}"
+        )
+        connection.commit()
         flash("Farmer details updated successfully.", "success")
         return redirect(url_for("view_farmers"))
 
@@ -4761,6 +6598,20 @@ def record_delivery():
             return redirect(url_for("operator_dashboard"))
 
         dairy_id = operator["dairy_id"]
+        cursor.execute("""
+            SELECT rate_per_fat, snf_rate_per_snf, pricing_mode
+            FROM milk_rates
+            WHERE effective_from <= CURDATE()
+            ORDER BY effective_from DESC, rate_id DESC
+            LIMIT 1
+        """)
+        rate_settings = cursor.fetchone()
+        if not rate_settings:
+            rate_settings = {
+                "rate_per_fat": Decimal("8.00"),
+                "snf_rate_per_snf": Decimal("0.00"),
+                "pricing_mode": "fat"
+            }
         period_start, period_end = get_active_payment_period(cursor, dairy_id)
         if date.today() < period_start:
             today_date = period_start.isoformat()
@@ -4778,20 +6629,27 @@ def record_delivery():
                     request.form.get("fat", "")
                 )
 
+                snf_value = request.form.get("snf", "").strip()
+                snf = Decimal(snf_value) if snf_value else None
+
                 delivery_date = date.fromisoformat(
                     request.form.get("delivery_date", "")
                 )
 
                 shift = request.form.get(
                     "shift", ""
-                ).strip().capitalize()
+                ).strip().lower()
 
             except (ValueError, TypeError, InvalidOperation):
                 flash("Please enter valid delivery details.", "error")
                 return redirect(url_for("record_delivery"))
 
             # Validate numeric values.
-            if not litres.is_finite() or not fat.is_finite():
+            if (
+                not litres.is_finite()
+                or not fat.is_finite()
+                or (snf is not None and not snf.is_finite())
+            ):
                 flash("Please enter valid numeric values.", "error")
                 return redirect(url_for("record_delivery"))
 
@@ -4807,7 +6665,15 @@ def record_delivery():
                 flash("Fat percentage must be between 0 and 9.", "error")
                 return redirect(url_for("record_delivery"))
 
-            if shift not in ["Morning", "Evening"]:
+            if snf is not None and (snf < 0 or snf > 12):
+                flash("SNF percentage must be between 0 and 12.", "error")
+                return redirect(url_for("record_delivery"))
+
+            if rate_settings["pricing_mode"] in ("snf", "combined") and snf is None:
+                flash("SNF is required for the selected pricing mode.", "error")
+                return redirect(url_for("record_delivery"))
+
+            if shift not in ["morning", "evening"]:
                 flash("Please select a valid shift.", "error")
                 return redirect(url_for("record_delivery"))
 
@@ -4848,12 +6714,17 @@ def record_delivery():
                 )
                 return redirect(url_for("record_delivery"))
 
-            # Calculate milk rate.
-            rate_per_fat = Decimal("8.00")
-
-            rate_per_litre = (
-                fat * rate_per_fat
-            ).quantize(
+            # Existing fat pricing remains the default.
+            rate_per_fat = Decimal(str(rate_settings["rate_per_fat"]))
+            snf_rate = Decimal(str(rate_settings["snf_rate_per_snf"]))
+            pricing_mode = rate_settings["pricing_mode"]
+            if pricing_mode == "snf":
+                raw_rate = snf * snf_rate
+            elif pricing_mode == "combined":
+                raw_rate = (fat * rate_per_fat) + (snf * snf_rate)
+            else:
+                raw_rate = fat * rate_per_fat
+            rate_per_litre = raw_rate.quantize(
                 Decimal("0.01"),
                 rounding=ROUND_HALF_UP
             )
@@ -4872,6 +6743,8 @@ def record_delivery():
                     Decimal("0.01"),
                     rounding=ROUND_HALF_UP
                 )
+
+            display_shift = shift.title()
 
             # Prevent duplicate delivery for the same farmer,
             # date and shift.
@@ -4899,19 +6772,21 @@ def record_delivery():
                     shift,
                     litres,
                     fat,
+                    snf,
                     rate_per_fat,
                     rate_per_litre,
                     amount,
                     status,
                     recorded_by
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """, (
                 farmer_id,
                 delivery_date,
                 shift,
                 litres,
                 fat,
+                snf,
                 rate_per_fat,
                 rate_per_litre,
                 amount,
@@ -4925,29 +6800,51 @@ def record_delivery():
             notification_message = (
                 f"Your milk delivery for "
                 f"{delivery_date.strftime('%d/%m/%Y')} "
-                f"({shift}) has been recorded. "
+                f"({display_shift}) has been recorded. "
                 f"Litres: {litres}, "
                 f"Fat: {fat}%, "
                 f"Amount: ₹{amount}, "
                 f"Status: {status}."
             )
 
-            cursor.execute("""
-                INSERT INTO farmer_notifications
-                (
-                    farmer_id,
-                    delivery_id,
-                    message
-                )
-                VALUES (%s, %s, %s)
-            """, (
+            create_farmer_notification(
+                cursor,
                 farmer_id,
+                notification_message,
+                notification_type="delivery",
+                delivery_id=delivery_id,
+                related_record_id=delivery_id
+            )
+            log_audit(
+                cursor,
+                current_user.id,
+                current_user.role,
+                "Milk delivery recorded",
                 delivery_id,
-                notification_message
-            ))
+                f"Farmer {farmer_id}, date {delivery_date}, shift {shift}, "
+                f"litres {litres}, fat {fat}, snf {snf}, amount {amount}"
+            )
 
             # Save delivery and notification together.
             connection.commit()
+
+            cursor.execute("""
+                SELECT email
+                FROM farmers
+                WHERE farmer_id = %s
+            """, (farmer_id,))
+            farmer_email = cursor.fetchone()
+            if farmer_email and farmer_email["email"]:
+                try:
+                    send_farmer_notification_email(
+                        farmer_email["email"],
+                        "Milk delivery recorded",
+                        notification_message
+                    )
+                except Exception:
+                    app.logger.exception(
+                        "Unable to send farmer delivery notification email."
+                    )
 
             flash(
                 f"Delivery recorded successfully! Status: {status}",
@@ -5017,7 +6914,7 @@ def record_delivery():
         """, (
             dairy_id,
             selected_collection_date,
-            selected_collection_shift.capitalize()
+            selected_collection_shift
         ))
         collection_records = cursor.fetchall()
 
@@ -5057,7 +6954,7 @@ def record_delivery():
 def daily_report():
 
     # Allow Operator and Secretary
-    if current_user.role not in ["operator", "secretary"]:
+    if current_user.role not in ["operator", "administrator"]:
         return "Access denied", 403
 
     today = date.today()
@@ -5145,7 +7042,7 @@ def daily_report():
         if dairy_id is not None:
             condition = " AND f.dairy_id = %s"
             params.append(dairy_id)
-        elif current_user.role == "secretary":
+        elif current_user.role == "administrator":
             condition = """
                 AND f.dairy_id IN (
                     SELECT dairy_id
@@ -5195,7 +7092,7 @@ def daily_report():
         report = cursor.fetchone()
 
         # Collection summary for the current secretary's dairies.
-        if current_user.role == "secretary":
+        if current_user.role == "administrator":
 
             dairy_condition = ""
             dairy_params = [selected_from_date, selected_to_date]
@@ -5259,7 +7156,7 @@ def daily_report():
         if dairy_id is not None:
             detail_condition = " AND f.dairy_id = %s"
             detail_params.append(dairy_id)
-        elif current_user.role == "secretary":
+        elif current_user.role == "administrator":
             detail_condition = """
                 AND f.dairy_id IN (
                     SELECT dairy_id
@@ -5319,7 +7216,7 @@ def daily_report():
 @login_required
 def secretary_payments():
 
-    if current_user.role != "secretary":
+    if current_user.role != "administrator":
         return "Access denied", 403
 
     connection = get_connection()
@@ -5397,7 +7294,7 @@ def secretary_payments():
 @login_required
 def generate_payment_statements():
 
-    if current_user.role != "secretary":
+    if current_user.role != "administrator":
         return "Access denied", 403
 
     connection = get_connection()
@@ -5539,24 +7436,31 @@ def generate_payment_statements():
                     no_delivery_count += 1
                     continue
 
-                # Get advances not already linked to a statement
+                # Allocate outstanding advances against this statement.
                 cursor.execute("""
                     SELECT
                         a.advance_id,
-                        a.amount
+                        GREATEST(
+                            a.amount - COALESCE(SUM(sa.deducted_amount), 0),
+                            0
+                        ) AS remaining_amount
                     FROM advances a
                     LEFT JOIN statement_advances sa
                         ON a.advance_id = sa.advance_id
                     WHERE a.farmer_id = %s
-                    AND a.advance_date BETWEEN %s AND %s
-                    AND sa.advance_id IS NULL
-                """, (farmer_id, selected_start, selected_end))
+                      AND a.advance_date <= %s
+                    GROUP BY a.advance_id, a.amount, a.advance_date
+                    HAVING remaining_amount > 0
+                    ORDER BY a.advance_date, a.advance_id
+                """, (farmer_id, selected_end))
 
-                advances = cursor.fetchall()
-
-                advance_total = sum(
-                    (advance["amount"] for advance in advances),
-                    Decimal("0")
+                available_advances = cursor.fetchall()
+                deductions, advance_total = allocate_advance_deductions(
+                    (
+                        (advance["advance_id"], advance["remaining_amount"])
+                        for advance in available_advances
+                    ),
+                    total_amount
                 )
 
                 # Calculate net payable
@@ -5592,17 +7496,17 @@ def generate_payment_statements():
 
                 statement_id = cursor.lastrowid
 
-                # Link advances to this statement
-                for advance in advances:
+                # Store each amount actually deducted; unpaid balances carry forward.
+                for advance_id, deducted_amount in deductions:
                     cursor.execute("""
                         INSERT INTO statement_advances (
-                            statement_id,
-                            advance_id
+                            statement_id, advance_id, deducted_amount
                         )
-                        VALUES (%s, %s)
+                        VALUES (%s, %s, %s)
                     """, (
                         statement_id,
-                        advance["advance_id"]
+                        advance_id,
+                        deducted_amount
                     ))
 
                 generated_count += 1
@@ -5752,7 +7656,7 @@ def _get_payment_statement_balances(
 @login_required
 def record_farmer_payment():
 
-    if current_user.role != "secretary":
+    if current_user.role != "administrator":
         return "Access denied", 403
 
     connection = get_connection()
@@ -5793,6 +7697,34 @@ def record_farmer_payment():
                 return redirect(url_for("record_farmer_payment"))
 
             if payment_scope == "operator_transfer":
+                selected_period_start = request.form.get(
+                    "period_start", ""
+                ).strip()
+                selected_period_end = request.form.get(
+                    "period_end", ""
+                ).strip()
+                selected_period = None
+                if selected_period_start or selected_period_end:
+                    if not selected_period_start or not selected_period_end:
+                        connection.rollback()
+                        flash("Select a complete payment period.", "error")
+                        return redirect(url_for(
+                            "record_farmer_payment",
+                            dairy_id=selected_dairy_id
+                        ))
+                    try:
+                        selected_period = (
+                            date.fromisoformat(selected_period_start),
+                            date.fromisoformat(selected_period_end)
+                        )
+                    except ValueError:
+                        connection.rollback()
+                        flash("Select a valid payment period.", "error")
+                        return redirect(url_for(
+                            "record_farmer_payment",
+                            dairy_id=selected_dairy_id
+                        ))
+
                 statements = _get_payment_statement_balances(
                     cursor,
                     current_user.id,
@@ -5803,6 +7735,13 @@ def record_farmer_payment():
                     statement for statement in statements
                     if statement["status"] == "Finalized"
                     and statement["remaining"] > 0
+                    and (
+                        selected_period is None
+                        or (
+                            statement["period_start"] == selected_period[0]
+                            and statement["period_end"] == selected_period[1]
+                        )
+                    )
                 ]
                 transfer_total = sum(
                     (statement["remaining"] for statement in payable_statements),
@@ -5810,7 +7749,16 @@ def record_farmer_payment():
                 )
                 if transfer_total <= 0:
                     connection.rollback()
-                    flash("This dairy has no unpaid finalized statements to transfer.", "warning")
+                    period_message = (
+                        " for the selected payment period"
+                        if selected_period is not None
+                        else ""
+                    )
+                    flash(
+                        "This dairy has no unpaid finalized statements"
+                        f"{period_message} to transfer.",
+                        "warning"
+                    )
                     return redirect(url_for(
                         "record_farmer_payment",
                         dairy_id=selected_dairy_id
@@ -5961,6 +7909,15 @@ def record_farmer_payment():
                 payment_method,
                 current_user.id
             ))
+            payment_id = cursor.lastrowid
+            log_audit(
+                cursor,
+                current_user.id,
+                current_user.role,
+                "Payment recorded",
+                payment_id,
+                f"Statement {statement_id}, amount {amount_paid}"
+            )
             if total_paid + amount_paid >= net_payable:
                 cursor.execute("""
                     UPDATE payment_statements
@@ -5968,6 +7925,23 @@ def record_farmer_payment():
                     WHERE statement_id = %s
                 """, (statement_id,))
 
+            connection.commit()
+            cursor.execute("""
+                SELECT ps.farmer_id, f.email
+                FROM payment_statements ps
+                JOIN farmers f ON ps.farmer_id = f.farmer_id
+                WHERE ps.statement_id = %s
+            """, (statement_id,))
+            payment_farmer = cursor.fetchone()
+            if payment_farmer:
+                notify_farmer_event(
+                    cursor,
+                    payment_farmer["farmer_id"],
+                    f"Payment of ₹{amount_paid:.2f} received for statement STMT-{statement_id}.",
+                    "payment_completed",
+                    "Payment received",
+                    related_record_id=statement_id
+                )
             connection.commit()
             flash("Farmer payment recorded successfully!", "success")
             return redirect(url_for(
@@ -5988,21 +7962,43 @@ def record_farmer_payment():
             WHERE d.created_by_user_id = %s
             ORDER BY d.dairy_name
         """, (current_user.id,))
-        dairies = cursor.fetchall()
+        all_dairies = cursor.fetchall()
+        all_statements = _get_payment_statement_balances(
+            cursor,
+            current_user.id
+        )
+        payable_dairy_ids = {
+            statement["dairy_id"]
+            for statement in all_statements
+            if (
+                statement["status"] == "Finalized"
+                and statement["remaining"] > 0
+            )
+        }
+        dairies = [
+            dairy for dairy in all_dairies
+            if dairy["dairy_id"] in payable_dairy_ids
+        ]
         selected_dairy = next(
             (dairy for dairy in dairies
              if dairy["dairy_id"] == selected_dairy_id),
             None
         )
         if selected_dairy_id and selected_dairy is None:
-            flash("Selected dairy was not found.", "error")
-            selected_dairy_id = None
+            if not any(
+                dairy["dairy_id"] == selected_dairy_id
+                for dairy in all_dairies
+            ):
+                flash("Selected dairy was not found.", "error")
+            return redirect(url_for("record_farmer_payment"))
 
-        statements = _get_payment_statement_balances(
-            cursor,
-            current_user.id,
-            dairy_id=selected_dairy_id
-        )
+        statements = [
+            statement for statement in all_statements
+            if (
+                selected_dairy_id is None
+                or statement["dairy_id"] == selected_dairy_id
+            )
+        ]
         operator_transfer_total = sum(
             (
                 statement["remaining"]
@@ -6061,7 +8057,7 @@ def record_farmer_payment():
 @app.route("/record-farmer-payment/farmer", methods=["GET"])
 @login_required
 def select_farmer_payment():
-    if current_user.role != "secretary":
+    if current_user.role != "administrator":
         return "Access denied", 403
 
     dairy_id = request.args.get("dairy_id", type=int)
@@ -6273,6 +8269,25 @@ def operator_payment_distributions():
                 WHERE transfer_id = %s
             """, (transfer_status, transfer_id))
             connection.commit()
+            for allocation in allocations:
+                cursor.execute("""
+                    SELECT ps.farmer_id, f.email
+                    FROM payment_statements ps
+                    JOIN farmers f ON ps.farmer_id = f.farmer_id
+                    WHERE ps.statement_id = %s
+                """, (allocation["statement_id"],))
+                payment_farmer = cursor.fetchone()
+                if payment_farmer:
+                    notify_farmer_event(
+                        cursor,
+                        payment_farmer["farmer_id"],
+                        f"Payment of ₹{allocation['amount_allocated']:.2f} received "
+                        f"for statement STMT-{allocation['statement_id']}.",
+                        "payment_completed",
+                        "Payment received",
+                        related_record_id=allocation["statement_id"]
+                    )
+            connection.commit()
             flash("Farmer distribution confirmed.", "success")
             return redirect(url_for("operator_payment_distributions"))
 
@@ -6353,7 +8368,7 @@ def operator_payment_distributions():
 @login_required
 def review_payment_statements():
 
-    if current_user.role != "secretary":
+    if current_user.role != "administrator":
         return "Access denied", 403
 
     connection = get_connection()
@@ -6550,6 +8565,16 @@ def review_payment_statements():
                 close_finalized_periods(
                     cursor, statement_ids, dairy_id, current_user.id
                 )
+                log_audit(
+                    cursor,
+                    current_user.id,
+                    current_user.role,
+                    "Payment statements finalized",
+                    ",".join(str(item) for item in statement_ids),
+                    f"{len(statement_ids)} statements finalized"
+                )
+                connection.commit()
+                notify_statement_finalized(cursor, statement_ids)
                 connection.commit()
 
                 flash(
@@ -6571,13 +8596,21 @@ def review_payment_statements():
         # -----------------------------------------
 
         cursor.execute("""
-            SELECT
-                dairy_id,
-                dairy_name,
-                dairy_code
-            FROM dairies
-            WHERE created_by_user_id = %s
-            ORDER BY dairy_name
+            SELECT DISTINCT
+                da.dairy_id,
+                da.dairy_name,
+                da.dairy_code
+            FROM dairies da
+            JOIN farmers f ON f.dairy_id = da.dairy_id
+            JOIN payment_statements ps ON ps.farmer_id = f.farmer_id
+            LEFT JOIN payment_period_closures ppc
+                ON ppc.dairy_id = da.dairy_id
+                AND ppc.period_start = ps.period_start
+                AND ppc.period_end = ps.period_end
+            WHERE da.created_by_user_id = %s
+              AND ps.status = 'Draft'
+              AND ppc.dairy_id IS NULL
+            ORDER BY da.dairy_name
         """, (current_user.id,))
 
         dairies = cursor.fetchall()
@@ -6640,11 +8673,21 @@ def review_payment_statements():
                 WHERE ps.status = 'Draft'
                 AND f.dairy_id = %s
                 AND da.created_by_user_id = %s
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM payment_period_closures ppc
+                    WHERE ppc.dairy_id = f.dairy_id
+                      AND ppc.period_start = ps.period_start
+                      AND ppc.period_end = ps.period_end
+                )
 
                 ORDER BY f.name, ps.statement_id DESC
             """, (selected_dairy_id, current_user.id))
 
             draft_statements = cursor.fetchall()
+            if not draft_statements:
+                return redirect(url_for("review_payment_statements"))
+
             for statement in draft_statements:
                 statement["can_finalize"] = period_is_complete(
                     statement["period_end"], date.today()
@@ -6685,7 +8728,7 @@ def review_payment_statements():
 @login_required
 def finalize_selected_payment_statements():
 
-    if current_user.role != "secretary":
+    if current_user.role != "administrator":
         return "Access denied", 403
 
     connection = get_connection()
@@ -6819,6 +8862,8 @@ def finalize_selected_payment_statements():
             cursor, statement_ids, dairy_id, current_user.id
         )
         connection.commit()
+        notify_statement_finalized(cursor, statement_ids)
+        connection.commit()
 
         flash(
             f"{len(statement_ids)} payment statements finalized successfully!",
@@ -6866,6 +8911,54 @@ def farmer_passbook():
     cursor = connection.cursor(dictionary=True)
 
     try:
+        from_filter = request.args.get("from_date", "").strip()
+        to_filter = request.args.get("to_date", "").strip()
+        month_filter = request.args.get("month", "").strip()
+        start_date = None
+        end_date = None
+        if month_filter:
+            try:
+                start_date = date.fromisoformat(month_filter + "-01")
+                end_date = date(
+                    start_date.year,
+                    start_date.month,
+                    calendar.monthrange(start_date.year, start_date.month)[1]
+                )
+            except ValueError:
+                flash("Select a valid month.", "error")
+                return redirect(url_for("farmer_passbook"))
+        elif from_filter or to_filter:
+            try:
+                start_date = date.fromisoformat(from_filter) if from_filter else None
+                end_date = date.fromisoformat(to_filter) if to_filter else None
+            except ValueError:
+                flash("Select valid from and to dates.", "error")
+                return redirect(url_for("farmer_passbook"))
+            if start_date and end_date and start_date > end_date:
+                flash("From date cannot be after to date.", "error")
+                return redirect(url_for("farmer_passbook"))
+
+        delivery_conditions = ["farmer_id = %s"]
+        delivery_params = [farmer_id]
+        advance_conditions = ["farmer_id = %s"]
+        advance_params = [farmer_id]
+        statement_conditions = ["farmer_id = %s"]
+        statement_params = [farmer_id]
+        if start_date:
+            delivery_conditions.append("delivery_date >= %s")
+            delivery_params.append(start_date)
+            advance_conditions.append("advance_date >= %s")
+            advance_params.append(start_date)
+            statement_conditions.append("period_end >= %s")
+            statement_params.append(start_date)
+        if end_date:
+            delivery_conditions.append("delivery_date <= %s")
+            delivery_params.append(end_date)
+            advance_conditions.append("advance_date <= %s")
+            advance_params.append(end_date)
+            statement_conditions.append("period_start <= %s")
+            statement_params.append(end_date)
+
         # 1. Get all milk delivery records
         cursor.execute("""
             SELECT
@@ -6878,9 +8971,9 @@ def farmer_passbook():
                 amount,
                 status
             FROM deliveries
-            WHERE farmer_id = %s
+            WHERE """ + " AND ".join(delivery_conditions) + """
             ORDER BY delivery_date DESC, delivery_id DESC
-        """, (farmer_id,))
+        """, tuple(delivery_params))
 
         deliveries = cursor.fetchall()
 
@@ -6891,9 +8984,9 @@ def farmer_passbook():
                 advance_date,
                 amount
             FROM advances
-            WHERE farmer_id = %s
+            WHERE """ + " AND ".join(advance_conditions) + """
             ORDER BY advance_date DESC, advance_id DESC
-        """, (farmer_id,))
+        """, tuple(advance_params))
 
         advances = cursor.fetchall()
 
@@ -7014,7 +9107,7 @@ def my_payment_history():
 @login_required
 def secretary_payment_history():
 
-    if current_user.role != "secretary":
+    if current_user.role != "administrator":
         return "Access denied", 403
 
     connection = get_connection()
@@ -7176,7 +9269,7 @@ def secretary_payment_history():
 @app.route("/all-payment-history")
 @login_required
 def all_payment_history():
-    if current_user.role not in ("farmer", "secretary"):
+    if current_user.role not in ("farmer", "administrator"):
         return "Access denied", 403
 
     connection = get_connection()
@@ -7373,7 +9466,7 @@ def all_payment_history():
 @app.route("/payment-statement/<int:statement_id>")
 @login_required
 def payment_statement_detail(statement_id):
-    if current_user.role not in ("farmer", "secretary"):
+    if current_user.role not in ("farmer", "administrator"):
         return "Access denied", 403
 
     connection = get_connection()
@@ -7470,7 +9563,7 @@ def payment_statement_detail(statement_id):
         deliveries = cursor.fetchall()
 
         cursor.execute("""
-            SELECT a.advance_date, a.amount
+            SELECT a.advance_date, sa.deducted_amount AS amount
             FROM statement_advances sa
             JOIN advances a ON a.advance_id = sa.advance_id
             WHERE sa.statement_id = %s
@@ -7493,7 +9586,7 @@ def payment_statement_detail(statement_id):
 @app.route("/old-milk-records")
 @login_required
 def old_milk_records():
-    if current_user.role not in ("farmer", "operator", "secretary"):
+    if current_user.role not in ("farmer", "operator", "administrator"):
         return "Access denied", 403
 
     connection = get_connection()
@@ -7560,11 +9653,11 @@ def old_milk_records():
 
         if current_user.role != "farmer":
             farmer_clause = "f.dairy_id = %s" if dairy_id else (
-                "da.created_by_user_id = %s" if current_user.role == "secretary"
+                "da.created_by_user_id = %s" if current_user.role == "administrator"
                 else "f.dairy_id = %s"
             )
             farmer_param = dairy_id if dairy_id else (
-                current_user.id if current_user.role == "secretary"
+                current_user.id if current_user.role == "administrator"
                 else dairy_id
             )
             cursor.execute(f"""
@@ -7670,7 +9763,7 @@ def old_milk_records():
 @login_required
 def farmer_payment_history():
 
-    if current_user.role != "secretary":
+    if current_user.role != "administrator":
         return "Access denied", 403
 
     farmer_id = request.args.get("farmer_id", type=int)
@@ -8244,7 +10337,7 @@ def get_secretary_report_data():
 @login_required
 def secretary_reports():
 
-    if current_user.role != "secretary":
+    if current_user.role != "administrator":
         return "Access denied", 403
 
     data = get_secretary_report_data()
@@ -8282,7 +10375,7 @@ def secretary_reports():
 @login_required
 def export_secretary_report_pdf():
 
-    if current_user.role != "secretary":
+    if current_user.role != "administrator":
         return "Access denied", 403
 
     data = get_secretary_report_data()
@@ -8314,7 +10407,7 @@ def export_secretary_report_pdf():
     elements.append(Spacer(1, 10))
 
     elements.append(Paragraph(
-        "Secretary Report & Analytics",
+        "Administrator Report & Analytics",
         styles["Heading1"]
     ))
 
@@ -8407,7 +10500,7 @@ def export_secretary_report_pdf():
     return send_file(
         buffer,
         as_attachment=True,
-        download_name="secretary_report.pdf",
+        download_name="administrator_report.pdf",
         mimetype="application/pdf"
     )
 
@@ -8421,7 +10514,7 @@ def export_secretary_report_pdf():
 @login_required
 def export_secretary_report_excel():
 
-    if current_user.role != "secretary":
+    if current_user.role != "administrator":
         return "Access denied", 403
 
     data = get_secretary_report_data()
@@ -8433,7 +10526,7 @@ def export_secretary_report_excel():
 
     workbook = Workbook()
     sheet = workbook.active
-    sheet.title = "Secretary Report"
+    sheet.title = "Administrator Report"
 
     sheet.merge_cells("A1:D1")
     sheet["A1"] = "Village Milk Collection System"
@@ -8453,7 +10546,7 @@ def export_secretary_report_excel():
     sheet["A1"].alignment = Alignment(horizontal="center")
 
     sheet.merge_cells("A2:D2")
-    sheet["A2"] = "Secretary Report & Analytics"
+    sheet["A2"] = "Administrator Report & Analytics"
     sheet["A2"].font = Font(size=14, bold=True)
     sheet["A2"].alignment = Alignment(horizontal="center")
 
@@ -8554,7 +10647,7 @@ def export_secretary_report_excel():
     return send_file(
         buffer,
         as_attachment=True,
-        download_name="secretary_report.xlsx",
+        download_name="administrator_report.xlsx",
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
 

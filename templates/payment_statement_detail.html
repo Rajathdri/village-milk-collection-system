@@ -97,6 +97,7 @@
     <div class="main-area">
         <header class="topbar"><h1>Payment Statement</h1></header>
         <main class="page-content">
+            {% include '_route_feedback.html' %}
             <section class="page-heading">
                 <h2>Statement STMT-{{ statement.statement_id }}</h2>
                 <a class="button" href="{{ url_for('all_payment_history') }}">Back to View All</a>

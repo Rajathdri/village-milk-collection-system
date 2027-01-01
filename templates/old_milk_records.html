@@ -124,6 +124,7 @@
         </header>
 
         <main class="page-content">
+            {% include '_route_feedback.html' %}
             <section class="page-heading">
                 <div>
                     <h2>Collection History</h2>
@@ -139,7 +140,7 @@
 
             <form class="filter-card" method="GET" action="{{ url_for('old_milk_records') }}">
                 <div class="filter-grid">
-                    {% if current_user.role == 'secretary' %}
+                    {% if current_user.role == 'administrator' %}
                     <div>
                         <label for="dairy_id">Dairy</label>
                         <select id="dairy_id" name="dairy_id">
@@ -187,7 +188,7 @@
                                 <th>Date</th>
                                 <th>Farmer ID</th>
                                 <th>Farmer</th>
-                                {% if current_user.role == 'secretary' and not dairy_filter %}<th>Dairy</th>{% endif %}
+                                {% if current_user.role == 'administrator' and not dairy_filter %}<th>Dairy</th>{% endif %}
                                 <th>Shift</th>
                                 <th>Milk (L)</th>
                                 <th>Fat %</th>
@@ -202,7 +203,7 @@
                                 <td>{{ delivery.delivery_date.strftime('%d-%m-%Y') }}</td>
                                 <td>{{ delivery.dairy_farmer_no }}</td>
                                 <td>{{ delivery.farmer_name }}</td>
-                                {% if current_user.role == 'secretary' and not dairy_filter %}
+                                {% if current_user.role == 'administrator' and not dairy_filter %}
                                     <td>{{ delivery.dairy_name }}</td>
                                 {% endif %}
                                 <td>{{ delivery.shift }}</td>

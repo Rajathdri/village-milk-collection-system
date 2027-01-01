@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cancel Milk Delivery | Operator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dashboard-layout dashboard-operator sidebar-collapsed">
+{% include 'operator_sidebar.html' %}
+<header class="topbar role-page-header">
+    <div class="role-page-heading">
+        <h1>Cancel Milk Delivery</h1>
+        <p>Operator Portal</p>
+    </div>
+</header>
+<main class="main-content" style="padding:30px;">
+    <h1>Cancel Milk Delivery</h1>
+    {% include '_route_feedback.html' %}
+    <section class="card" style="padding:20px;margin-top:20px;">
+        <p><strong>Delivery:</strong> {{ delivery.delivery_id }}</p>
+        <p><strong>Farmer:</strong> {{ delivery.farmer_name }}</p>
+        <p><strong>Date/Shift:</strong> {{ delivery.delivery_date }} / {{ delivery.shift|title }}</p>
+        <p><strong>Litres/Fat/Amount:</strong> {{ delivery.litres }} L / {{ delivery.fat }}% / ₹{{ delivery.amount }}</p>
+        <form method="POST">
+            <label>Cancellation Reason</label>
+            <textarea name="reason" required rows="4"></textarea>
+            <button type="submit" class="danger-btn"
+                    onclick="return confirm('Cancel this delivery? The amount will become ₹0.');">
+                Cancel Delivery
+            </button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

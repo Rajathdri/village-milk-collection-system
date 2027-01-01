@@ -384,7 +384,7 @@
 
         <div class="topbar">
             <h1>Review Payment Statements</h1>
-            <div class="role-label">● Secretary Account</div>
+            <div class="role-label">● Administrator Account</div>
         </div>
 
         <!-- FLASH POPUP MESSAGES -->
@@ -451,7 +451,9 @@
                     </button>
 
                 {% else %}
-                    <div class="empty-dairies">No dairies are available.</div>
+                    <div class="empty-dairies">
+                        No dairies have unfinalized statements.
+                    </div>
                 {% endif %}
 
             </form>
@@ -571,7 +573,7 @@
         {% endif %}
 
         <footer class="dashboard-footer">
-            © 2026 Village Milk Collection System | Secretary Management Portal
+            © 2026 Village Milk Collection System | Administrator Management Portal
         </footer>
 
     </main>

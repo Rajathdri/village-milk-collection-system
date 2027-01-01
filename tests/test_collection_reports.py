@@ -16,7 +16,9 @@ class FakeCollectionCursor:
 
     def execute(self, query, params=None):
         self.executed.append((query, params))
-        if "FROM dairies" in query:
+        if "COUNT(*) AS pending_count" in query:
+            self.current_results = [{"pending_count": 0}]
+        elif "FROM dairies" in query:
             self.current_results = [self.dairy] if self.dairy else []
         else:
             self.current_results = self.deliveries
@@ -50,6 +52,9 @@ class FakeDashboardCursor:
 
     def execute(self, query, params=None):
         self.executed.append((query, params))
+        if "COUNT(*) AS pending_count" in query:
+            self.current_results = [{"pending_count": 0}]
+            return
         self.current_results = self.responses[len(self.executed) - 1]
 
     def fetchone(self):
@@ -129,7 +134,7 @@ class CollectionReportTests(unittest.TestCase):
             with patch.object(
                 application.login_manager,
                 "_user_callback",
-                return_value=application.User(7, "secretary", "secretary")
+                return_value=application.User(7, "administrator", "administrator")
             ), patch.object(
                 application,
                 "get_connection",
@@ -162,7 +167,7 @@ class CollectionReportTests(unittest.TestCase):
             with patch.object(
                 application.login_manager,
                 "_user_callback",
-                return_value=application.User(7, "secretary", "secretary")
+                return_value=application.User(7, "administrator", "administrator")
             ), patch.object(
                 application,
                 "get_connection",
@@ -234,7 +239,7 @@ class CollectionReportTests(unittest.TestCase):
             with patch.object(
                 application.login_manager,
                 "_user_callback",
-                return_value=application.User(7, "secretary", "secretary")
+                return_value=application.User(7, "administrator", "administrator")
             ), patch.object(
                 application,
                 "get_connection",

@@ -215,6 +215,7 @@
         </header>
 
         <main class="page-container">
+            {% include '_route_feedback.html' %}
             <a class="back-link"
                href="{{ url_for('view_farmers', dairy_id=farmer.dairy_id) }}">
                 ← Back to Farmers
